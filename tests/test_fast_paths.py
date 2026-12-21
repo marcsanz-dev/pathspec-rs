@@ -1,6 +1,6 @@
 """
-Tests del traductor rápido (`src/fast.rs`), de los patrones que retrasan
-`re.compile` y de los `CheckResult` creados desde Rust.
+Tests for the fast translator (`src/fast.rs`), the patterns that postpone
+`re.compile` and the `CheckResult` objects created from Rust.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ PATHS = [
 @pytest.mark.parametrize("glob", GLOBS)
 @pytest.mark.parametrize("orig,lazy", PAIRS)
 def test_lazy_pattern_is_equivalent(orig, lazy, glob):
-	re.purge()  # sin caché, para que `re` repita sus avisos
+	re.purge()  # no cache, so that `re` repeats its warnings
 	with warnings.catch_warnings(record=True) as w1:
 		warnings.simplefilter("always")
 		a = orig(glob)
@@ -50,7 +50,7 @@ def test_lazy_pattern_is_equivalent(orig, lazy, glob):
 		b = lazy(glob)
 	assert [str(w.message) for w in w1] == [str(w.message) for w in w2]
 	if b._rust is not None:
-		assert b._compiled is None  # todavía sin compilar
+		assert b._compiled is None  # not compiled yet
 		rust = Matcher([b._rust], [0], [True], False)
 		for path in PATHS:
 			assert (rust.match_file(path)[0] is True) == (a.regex.search(path) is not None), path
@@ -73,7 +73,7 @@ def test_invalid_patterns_raise_the_same(orig, lazy, glob):
 
 @pytest.mark.parametrize("seed", range(4))
 def test_fast_translator_never_accepts_unknown_syntax(seed):
-	"""Si acepta una regex cualquiera, debe significar lo mismo que en Python."""
+	"""If it accepts a regex, whatever it is, it must mean the same as in Python."""
 	rng = random.Random(seed)
 	pieces = ["^", "$", "a", "b", "/", ".", "[^/]", "[^/]*", "[^/]+", "(?:.+/)?", "(?:/.+)?", "(?:/|$)", "/?$", "*", "+",
 			  "?", "{2}", "|", "(", ")", "[ab]", "[a-c]", "[c-a]", "[", "]", "[^a]", "\\.", "\\d", "\\b", "\\n", "\\",
@@ -109,9 +109,9 @@ def test_check_results_are_real_check_results():
 
 def test_check_results_do_not_leak():
 	spec = pathspec_rs.GitIgnoreSpec.from_lines(["*.log"])
-	name = "directorio/" + "unico.log"
+	name = "folder/" + "unique.log"
 	files = [name] * 1000
-	for _ in range(20):  # calentar las cachés internas del intérprete
+	for _ in range(20):  # warm up the internal caches of the interpreter
 		list(spec.check_files(files))
 	gc.collect()
 	before = sys.getrefcount(name), sys.getrefcount(CheckResult)

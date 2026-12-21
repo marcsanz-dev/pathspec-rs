@@ -1,14 +1,14 @@
 """
-Patrones de pathspec que retrasan `re.compile()` hasta que alguien usa `.regex`.
+pathspec patterns that postpone `re.compile()` until somebody uses `.regex`.
 
-pathspec compila cada patrón con `re` al crearlo, y eso es la mayor parte del
-coste de crear un spec. El núcleo Rust no necesita esa versión compilada, así
-que aquí solo se compila si alguien la pide (`pattern.regex`, `pattern ==`,
+pathspec compiles every pattern with `re` when it is created, and that is most of
+the cost of creating a spec. The Rust core does not need that compiled version, so
+here it is only built on request (`pattern.regex`, `pattern ==`,
 `pattern.match_file()`...).
 
-Solo se retrasa cuando `fast_translate` reconoce la regex, lo que garantiza que
-`re.compile` no daría ni error ni avisos. En cualquier otro caso se compila al
-momento, con los mismos errores y avisos que pathspec.
+It is only postponed when `fast_translate` recognises the regex, which guarantees
+that `re.compile` would give no error and no warning. Otherwise it is compiled at
+once, with the same errors and warnings as pathspec.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ from ._pathspec_rs import fast_translate
 
 
 class Unsupported(Exception):
-	"""La regex usa algo que no se puede traducir con garantías."""
+	"""The regex uses something that cannot be translated with an exact guarantee."""
 
 
 class LazyRegexMixin:
@@ -65,6 +65,6 @@ class LazyBasicPattern(LazyRegexMixin, GitIgnoreBasicPattern):
 	__slots__ = ("_raw", "_compiled", "_rust")
 
 
-# Mismo nombre que los originales en `repr()`.
+# Same name as the originals in `repr()`.
 LazySpecPattern.__name__ = "GitIgnoreSpecPattern"
 LazyBasicPattern.__name__ = "GitIgnoreBasicPattern"

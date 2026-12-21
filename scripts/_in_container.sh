@@ -17,6 +17,10 @@ check() {
 	local p="/tmp/venv-$v/bin/python"
 	"$p" -m pip install -q --disable-pip-version-check pytest /work/dist/*.whl
 	"$p" -m pytest tests -q -p no:cacheprovider -W ignore 2>&1 | tail -1 | sed "s/^/[$name $v] unit: /"
+	# Root can read every directory, so the permission tests need another user.
+	chmod -R a+rX /work /tmp/venv-"$v"
+	setpriv --reuid=65534 --regid=65534 --clear-groups env HOME=/tmp TMPDIR=/tmp \
+		"$p" -B -m pytest tests/test_tree.py -q -p no:cacheprovider -W ignore -rs 2>&1 | tail -4 | sed "s/^/[$name $v] tree, not root: /"
 	"$p" tests/run_upstream_suite.py 2>&1 | grep -E '^(Ran|OK|FAILED)' | tr '\n' ' ' | sed "s/^/[$name $v] upstream: /"; echo
 	"$p" -W ignore tests/fuzz.py --specs 800 --seed 3 | tail -1 | sed "s/^/[$name $v] fuzz: /"
 }

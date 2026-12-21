@@ -1,8 +1,8 @@
 # pathspec-rs
 
 [`pathspec`](https://github.com/cpburnz/python-pathspec) (gitignore-style path
-matching for Python) with its matching engine written in Rust. Same API, same
-results, faster.
+matching for Python) with its matching engine and its directory walk written in
+Rust. Same API, same results, faster.
 
 > **Status: alpha.** Not on PyPI yet. This is an independent project, not
 > affiliated with or endorsed by the pathspec maintainers.
@@ -12,6 +12,7 @@ from pathspec_rs import GitIgnoreSpec  # instead of: from pathspec import GitIgn
 
 spec = GitIgnoreSpec.from_lines(open(".gitignore"))
 ignored = list(spec.match_files(paths))
+to_keep = list(spec.match_tree_files(".", negate=True))
 ```
 
 `PathSpec` and `GitIgnoreSpec` are subclasses of pathspec's own classes, so
@@ -19,31 +20,68 @@ ignored = list(spec.match_files(paths))
 
 ## Benchmarks
 
-`GitIgnoreSpec` with each repository's real root `.gitignore`. Milliseconds,
-lower is better, each cell is `match_files` / `check_files`.
+Real repositories with their own root `.gitignore`. Milliseconds, lower is better.
+"simple" is pathspec's default backend; re2 and hyperscan are its optional ones.
 
-| Repository | Files | Lines | simple (default) | re2 | hyperscan | **pathspec-rs** |
+### Walking a directory and filtering it
+
+`GitIgnoreSpec.match_tree_files(root, negate=True)`, median of 5 to 15 runs:
+
+| Windows | Files | Folders | simple | re2 | hyperscan | **pathspec-rs** | 1 thread |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| linux | 97,387 | 6,337 | 3422 | 1023 | 992 | **82** | 284 |
+| netbox + venv | 69,279 | 8,588 | 1679 | 1217 | 1212 | **81** | 345 |
+| next.js | 37,416 | 18,415 | 2601 | 2124 | 2084 | **168** | 604 |
+| kubernetes | 32,120 | 6,188 | 1223 | 819 | 806 | **75** | 240 |
+| pytorch | 22,260 | 1,424 | 1710 | 249 | 238 | **30** | 74 |
+
+| Linux | Files | Folders | simple | re2 | hyperscan | **pathspec-rs** | 1 thread |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| linux | 97,400 | 6,337 | 2306 | 260 | 262 | **42** | 79 |
+| netbox + venv | 69,279 | 8,588 | 670 | 304 | 324 | **33** | 82 |
+| next.js | 37,416 | 18,415 | 845 | 440 | 439 | **52** | 114 |
+| kubernetes | 32,120 | 6,188 | 504 | 177 | 179 | **24** | 48 |
+| pytorch | 22,284 | 1,424 | 1204 | 63 | 61 | **15** | 20 |
+
+That is 15 to 82 times faster than the default backend, and 4 to 15 times faster than
+the best optional one (3 to 4 times with a single thread).
+
+### Filtering a list of paths
+
+`match_files` / `check_files`, best of 9 (Windows):
+
+| Repository | Paths | Lines | simple | re2 | hyperscan | **pathspec-rs** |
 |---|---:|---:|---:|---:|---:|---:|
-| linux | 97,400 | 198 | 3150 / 2838 | 118 / 159 | 76 / 122 | **17 / 33** |
-| rust | 65,563 | 107 | 1922 / 2875 | 125 / 179 | 89 / 139 | **16 / 27** |
-| kubernetes | 32,120 | 129 | 782 / 745 | 60 / 88 | 39 / 73 | **9 / 15** |
-| pytorch | 22,284 | 412 | 2573 / 2613 | 39 / 56 | 27 / 43 | **4 / 10** |
-| next.js | 37,416 | 90 | 938 / 977 | 78 / 79 | 50 / 68 | **9 / 16** |
+| linux | 97,400 | 198 | 2432 / 2493 | 100 / 141 | 72 / 111 | **14 / 25** |
+| rust | 65,563 | 107 | 873 / 917 | 69 / 95 | 53 / 78 | **10 / 18** |
+| netbox + venv | 69,279 | 71 | 528 / 549 | 92 / 116 | 82 / 106 | **19 / 25** |
+| next.js | 37,416 | 90 | 544 / 555 | 41 / 55 | 32 / 45 | **7.5 / 11** |
+| kubernetes | 32,120 | 129 | 404 / 421 | 34 / 46 | 27 / 39 | **5.9 / 9.0** |
+| pytorch | 22,284 | 412 | 1535 / 1602 | 25 / 33 | 19 / 27 | **4.2 / 6.3** |
 
-Creating the spec in a fresh process:
+### Creating the spec, in a fresh process
 
 | `.gitignore` | simple | re2 | hyperscan | **pathspec-rs** |
 |---|---:|---:|---:|---:|
-| kubernetes (129 lines) | 4.0 ms | 5.5 ms | 109 ms | **1.9 ms** |
-| linux (198 lines) | 8.3 ms | 12.0 ms | 202 ms | **3.7 ms** |
-| pytorch (412 lines) | 19.5 ms | 26.2 ms | 410 ms | **6.6 ms** |
+| kubernetes (129 lines) | 2.6 | 3.4 | 72 | **1.2** |
+| linux (198 lines) | 5.2 | 7.9 | 122 | **2.3** |
+| pytorch (412 lines) | 13.6 | 18.1 | 303 | **5.8** |
 
-Importing `pathspec_rs` costs about 5 ms on top of importing `pathspec`, so for a
-process that only checks a handful of files the total time is about the same.
+Importing `pathspec_rs` costs a few milliseconds on top of importing `pathspec`, so
+for a process that only checks a handful of files the total time is about the same.
 
-Measured on Windows 11, Python 3.12, pathspec 1.1.1, on a desktop that was not
-otherwise idle; variants were interleaved, so trust the ratios more than the
-absolute numbers. Try it on your own repository with
+### How this was measured
+
+- i7-12700KF, Windows 11 with Python 3.12, and Linux (WSL 2 kernel, manylinux_2_28
+  container) with Python 3.12. pathspec 1.1.1.
+- Variants are interleaved, and must return the same list in the same order.
+- On Windows the process was pinned to the fast (P) cores. Without that, Windows ran
+  it on the slow ones, which makes everything slower and flatters pathspec-rs, because
+  the other backends use a single thread.
+- The trees have the real folders and names but empty files, and were already in the
+  file system cache. **A cold cache or a network drive has not been measured.**
+
+Try it on your own repository: `python bench/tree.py path/to/repo` and
 `python bench/compare.py path/to/repo`.
 
 ## How it works
@@ -55,7 +93,14 @@ absolute numbers. Try it on your own repository with
    parser and is translated node by node.
 3. All patterns are compiled into a single automaton, and paths are matched in
    batches (in parallel, without the GIL, for large lists).
-4. `re.compile` is deferred until somebody asks for `pattern.regex`, and the
+4. `match_tree_files` and `check_tree_files` read several folders ahead in parallel
+   (up to 8 threads; see `set_walk_threads`) and match each file where it is found, so
+   a path that is not returned never becomes a Python object. Results still come out
+   lazily and in the same order. pathspec also resolves the real path of every folder
+   to detect link cycles, which is most of what its walk costs; here that is only done
+   where a cycle is possible, below a link. Links, junctions, unreadable folders and
+   names that are not valid Unicode are handed back to Python, in their place.
+5. `re.compile` is deferred until somebody asks for `pattern.regex`, and the
    `CheckResult` objects are built directly from Rust.
 
 If something cannot be translated with an exact guarantee (lookarounds,
@@ -73,6 +118,8 @@ The goal is to be indistinguishable from pathspec 1.1, so nearly all testing is
 differential:
 
 - pathspec's **own test suite** (197 tests), unmodified, in four configurations.
+- The directory walk is compared with pathspec's on random and hand-made trees: links,
+  cycles, junctions, long paths, missing permissions, names that are not UTF-8.
 - **29 million** path checks: the `.gitignore` of 11 large repositories and 1,552
   real-world `.gitignore` files, with no differences.
 - Random patterns and paths, compared with pathspec on every CI run.
@@ -89,6 +136,8 @@ scripts/test-linux.sh          # Docker: glibc and musl, Python 3.10 to 3.15
 
 ## Limitations
 
+- `match_tree_entries` still uses pathspec's walk, because it returns a stat result for
+  every entry; only its filter is faster.
 - It matches **pathspec's** behaviour, including the cases where pathspec differs
   from git.
 - It relies on pathspec's private backend interface, so it is pinned to

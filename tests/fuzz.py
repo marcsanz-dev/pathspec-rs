@@ -1,9 +1,9 @@
 """
-Fuzzing diferencial: genera .gitignore y rutas aleatorios (con caracteres
-raros a propósito) y compara pathspec-rs con pathspec original.
+Differential fuzzing: generates random .gitignore files and paths (with odd
+characters on purpose) and compares pathspec-rs with the original pathspec.
 
-Uso:
-    .venv/Scripts/python pathspec-rs/tests/fuzz.py [--specs 3000] [--seed 1]
+Usage:
+    python tests/fuzz.py [--specs 3000] [--seed 1]
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def main() -> int:
 			if eo or em:
 				if eo != em:
 					mismatches += 1
-					print(f"[{i}] excepción distinta {kind}: orig={eo} rust={em} lines={lines!r}")
+					print(f"[{i}] different exception {kind}: orig={eo} rust={em} lines={lines!r}")
 				else:
 					errors_same += 1
 				continue
@@ -105,8 +105,8 @@ def main() -> int:
 					if x != y:
 						print(f"[{i}] {kind} path={p!r} orig={x} rust={y}\n     lines={lines!r}")
 						break
-	print(f"specs={args.specs} x3 | con Rust={rust} | modo original={fallback} | "
-		  f"errores iguales={errors_same} | DIFERENCIAS={mismatches}")
+	print(f"specs={args.specs} x3 | Rust={rust} | fallback={fallback} | "
+		  f"same errors={errors_same} | DIFFERENCES={mismatches}")
 	return 1 if mismatches else 0
 
 

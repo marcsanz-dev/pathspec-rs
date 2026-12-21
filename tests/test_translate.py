@@ -1,8 +1,8 @@
 """
-Tests del traductor de regex Python -> Rust y de regresión del backend.
+Tests for the Python -> Rust regex translator, and regression tests for the backend.
 
-Cada regex se compara directamente: `re.search()` de Python frente al
-`Matcher` de Rust, sobre una batería de textos.
+Each regex is compared directly: Python's `re.search()` against the Rust `Matcher`,
+on a set of texts.
 """
 
 from __future__ import annotations
@@ -34,13 +34,13 @@ REGEXES = [
 	r"\w", r"\W", r"\s", r"\S", r"[\d_]", r"[^\s/]", r"[\w-]+", 
 	r"(?P<ps_d>/)", r"^(?:.+/)?foo(?:(?P<ps_d>/)|$)",
 	r"\.pyc$", r"\$", r"\^", r"\\", r"\n", r"\t", r"\x41", r"\u00e9", r"\U0001F642", r"日本",
-	r"(?x) a  b # comentario", r"a{0}", r"(?:)", r"", r"(a)(b)?", r"(?a)\w", r"(?a)\d+",
+	r"(?x) a  b # comment", r"a{0}", r"(?:)", r"", r"(a)(b)?", r"(?a)\w", r"(?a)\d+",
 ]
 
 UNSUPPORTED = [r"a$\n", r"(?:a$)?b", r"(a|b$)c", r"(?:$)*", r"(?=a)", r"(?!a)", r"(?<=a)b", r"(?<!a)b", r"(a)\1", r"(?P<x>a)(?P=x)",
 			   r"\b", r"\B", r"(a)?(?(1)b|c)", r"(?a)(?i)k", r"(?i)k", r"(?i)ß", r"(?i)[a-z]", r"(?i:A)b", r"a(?i:b)", r"(?:(?i:a))*"]
 
-if sys.version_info >= (3, 11):  # sintaxis nueva de Python 3.11
+if sys.version_info >= (3, 11):  # syntax added in Python 3.11
 	UNSUPPORTED += [r"(?>a)", r"a*+"]
 
 
@@ -62,7 +62,7 @@ def test_unsupported_raises(regex):
 
 
 def test_dir_group_capture_matches_python():
-	"""El grupo ps_d (directorio) debe capturarse igual que en Python."""
+	"""The ps_d group (directory) must be captured the same as in Python."""
 	lines = ["foo/", "bar", "!baz/", "*.log", "a/**/b/"]
 	paths = ["foo/", "foo/x", "x/foo/y", "bar/", "bar", "baz/a", "a.log/", "a.log", "a/b/", "a/x/b/c"]
 	orig = pathspec.GitIgnoreSpec.from_lines(lines, backend="simple")
@@ -73,10 +73,9 @@ def test_dir_group_capture_matches_python():
 
 def test_custom_regex_pattern_falls_back_safely():
 	"""
-	Un patrón con lookahead no se puede traducir: pathspec-rs delega en el
-	backend por defecto de pathspec y debe comportarse EXACTAMENTE igual que
-	pathspec original (si re2 está instalado, ambos fallan igual; si no, ambos
-	usan el backend simple).
+	A pattern with a lookahead cannot be translated: pathspec-rs delegates to pathspec's
+	default backend and must behave EXACTLY like the original (if re2 is installed, both
+	fail in the same way; if not, both use the simple backend).
 	"""
 	from pathspec.pattern import RegexPattern
 
@@ -93,7 +92,7 @@ def test_custom_regex_pattern_falls_back_safely():
 		assert not isinstance(mine._backend, pathspec_rs.RustBackend)
 		files = ["a.log", "keep.log", "b.txt"]
 		assert list(mine.match_files(files)) == list(orig.match_files(files)) == ["a.log"]
-	# Con el backend simple forzado como respaldo, debe funcionar siempre.
+	# With the simple backend forced as a fallback, it must always work.
 	spec = pathspec.PathSpec([RegexPattern(re.compile(r"^(?!keep).*\.log$"), include=True)],
 							 _test_backend_factory=pathspec_rs.pathspec_backend)
 	assert list(spec.match_files(["a.log", "keep.log"])) == ["a.log"]
@@ -101,8 +100,8 @@ def test_custom_regex_pattern_falls_back_safely():
 
 def test_redos_pattern_is_fast():
 	"""
-	Regresión: con este patrón (test "exponential" de git, t3070) el motor `re`
-	de Python tarda un tiempo exponencial. El de Rust es lineal.
+	Regression: with this pattern (git's "exponential" test, t3070) Python's `re` takes an
+	exponential time. Rust's engine is linear.
 	"""
 	spec = pathspec_rs.GitIgnoreSpec.from_lines(["*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a"])
 	assert isinstance(spec._backend, pathspec_rs.RustBackend)

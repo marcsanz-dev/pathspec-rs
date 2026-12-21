@@ -1,14 +1,14 @@
 """
-Pruebas diferenciales: pathspec-rs contra pathspec original (backend "simple")
-con los datos reales de testdata/ (reunidos por agentes independientes).
+Differential tests: pathspec-rs against the original pathspec ("simple" backend) with
+the real-world data in testdata/ (not included in the repository).
 
-La referencia es pathspec: pathspec-rs tiene que devolver EXACTAMENTE lo mismo
-(include e índice del patrón) para cada ruta, o lanzar la misma excepción.
-Aparte, como información, se cuenta en qué casos pathspec no coincide con git
-(eso serían fallos de pathspec, no nuestros).
+The reference is pathspec: pathspec-rs has to return EXACTLY the same (include and
+index of the pattern) for every path, or raise the same exception. Apart from that,
+for information, it counts the cases where pathspec does not agree with git (those
+would be bugs in pathspec, not here).
 
-Uso:
-    .venv/Scripts/python pathspec-rs/tests/differential.py [--quick]
+Usage:
+    python tests/differential.py [--quick]
 """
 
 from __future__ import annotations
@@ -30,11 +30,11 @@ REPORT = ROOT / "tests" / "differential_report.json"
 
 
 # ---------------------------------------------------------------------------
-# Utilidades
+# Utilities
 # ---------------------------------------------------------------------------
 
 def read_lines(path: Path) -> list[str]:
-	"""Lee un .gitignore como lo haría un usuario: texto con sus líneas tal cual."""
+	"""Read a .gitignore as a user would: text, with its lines as they are."""
 	data = path.read_bytes()
 	text = data.decode("utf-8", errors="surrogateescape")
 	return text.splitlines()
@@ -48,7 +48,7 @@ def read_paths(path: Path) -> list[str]:
 
 
 def build(kind: str, lines: list[str], impl: str):
-	"""Crea el spec original (simple) o el de pathspec-rs. Devuelve (spec, error)."""
+	"""Create the original (simple) spec or the pathspec-rs one. Returns (spec, error)."""
 	try:
 		if kind != "gitignore":
 			factory = "gitignore" if kind == "basic" else "gitwildmatch"
@@ -78,12 +78,12 @@ class Tally:
 
 
 def compare(tally: Tally, label: str, kind: str, lines: list[str], paths: list[str]) -> None:
-	"""Compara check_files, match_files y check_file de ambas implementaciones."""
+	"""Compare check_files, match_files and check_file of both implementations."""
 	orig, err_o = build(kind, lines, "orig")
 	mine, err_m = build(kind, lines, "rust")
 	if err_o or err_m:
 		if (err_o or "").split(":")[0] != (err_m or "").split(":")[0]:
-			tally.add_mismatch(where=label, kind=kind, problem="excepción distinta al compilar",
+			tally.add_mismatch(where=label, kind=kind, problem="different exception on creation",
 							   orig=err_o, rust=err_m)
 		return
 	if isinstance(mine._backend, pathspec_rs.RustBackend):
@@ -102,7 +102,7 @@ def compare(tally: Tally, label: str, kind: str, lines: list[str], paths: list[s
 							   orig=x, rust=y, orig_pattern=pattern)
 	if list(orig.match_files(paths)) != list(mine.match_files(paths)):
 		tally.add_mismatch(where=label, kind=kind, problem="match_files")
-	# Camino de una sola ruta (match_file -> backend.match_file) en una muestra.
+	# Single path (match_file -> backend.match_file), on a sample.
 	for p in paths[:: max(1, len(paths) // 200)]:
 		if orig.match_file(p) != mine.match_file(p):
 			tally.add_mismatch(where=label, kind=kind, problem="match_file", path=p)
@@ -110,11 +110,11 @@ def compare(tally: Tally, label: str, kind: str, lines: list[str], paths: list[s
 
 
 # ---------------------------------------------------------------------------
-# Guardián: pathspec original en otro proceso, con límite de tiempo
+# Guard: the original pathspec in another process, with a time limit
 # ---------------------------------------------------------------------------
-# El motor `re` de Python puede tardar un tiempo exponencial con ciertos
-# patrones (backtracking catastrófico). Para que eso no bloquee las pruebas, el
-# lado "original" de los casos pequeños se calcula en un proceso aparte.
+# Python's `re` engine can take an exponential time with certain patterns
+# (catastrophic backtracking). To keep that from blocking the tests, the "original"
+# side of small cases is computed in a separate process.
 
 def _orig_worker(conn) -> None:
 	import warnings
@@ -146,7 +146,7 @@ class OrigGuard:
 		self.proc.start()
 
 	def check(self, kind: str, lines: list[str], paths: list[str]):
-		"""("ok", resultados) | ("error", mensaje) | ("timeout", None)."""
+		"""("ok", results) | ("error", message) | ("timeout", None)."""
 		self.conn.send((kind, lines, paths))
 		if self.conn.poll(self.timeout):
 			return self.conn.recv()
@@ -164,18 +164,18 @@ class OrigGuard:
 
 def compare_guarded(tally: Tally, guard: OrigGuard, label: str, kind: str,
 					lines: list[str], paths: list[str], timeouts: list) -> None:
-	"""Como compare(), pero el lado original corre en el proceso guardián."""
+	"""Like compare(), but the original side runs in the guard process."""
 	status, orig = guard.check(kind, lines, paths)
 	mine, err_m = build(kind, lines, "rust")
 	if status == "timeout":
 		rust = [(r.include, r.index) for r in mine.check_files(paths)] if mine else err_m
 		timeouts.append({"where": label, "kind": kind, "patterns": lines, "paths": paths,
-						 "pathspec": f"sin respuesta en {guard.timeout:.0f} s", "rust": rust})
+						 "pathspec": f"no answer in {guard.timeout:.0f} s", "rust": rust})
 		return
 	if status == "error" or err_m:
 		o = orig if status == "error" else None
 		if (o or "").split(":")[0] != (err_m or "").split(":")[0]:
-			tally.add_mismatch(where=label, kind=kind, problem="excepción distinta", orig=o, rust=err_m)
+			tally.add_mismatch(where=label, kind=kind, problem="different exception", orig=o, rust=err_m)
 		return
 	if isinstance(mine._backend, pathspec_rs.RustBackend):
 		tally.rust_specs += 1
@@ -191,15 +191,15 @@ def compare_guarded(tally: Tally, guard: OrigGuard, label: str, kind: str,
 
 
 # ---------------------------------------------------------------------------
-# Conjuntos de datos
+# Data sets
 # ---------------------------------------------------------------------------
 
 def run_real_repos(tally: Tally, quick: bool, info: dict, shard=(0, 1)) -> list[str]:
-	"""Cada repo real con su propio .gitignore. Devuelve una muestra de rutas."""
+	"""Each real repository with its own .gitignore. Returns a sample of paths."""
 	sample: list[str] = []
 	base = TESTDATA / "real_repos"
 	if not base.exists():
-		print("  (no hay testdata/real_repos)")
+		print("  (testdata/real_repos not found)")
 		return sample
 	rng = random.Random(7)
 	git_info = {}
@@ -213,10 +213,10 @@ def run_real_repos(tally: Tally, quick: bool, info: dict, shard=(0, 1)) -> list[
 		t0 = time.perf_counter()
 		for kind in ("pathspec", "basic", "gitignore"):
 			compare(tally, f"real_repos/{repo.name}", kind, lines, paths)
-		print(f"  {repo.name:28} {len(lines):5} líneas  {len(paths):8,} rutas  {time.perf_counter() - t0:6.1f}s")
+		print(f"  {repo.name:28} {len(lines):5} lines  {len(paths):8,} paths  {time.perf_counter() - t0:6.1f}s")
 		sample += rng.sample(paths, min(len(paths), 1_500))
 
-		# Informativo: ¿coincide pathspec (solo .gitignore raíz) con git?
+		# For information: does pathspec (root .gitignore only) agree with git?
 		gi_file = repo / "git_ignored_files.txt"
 		if gi_file.exists():
 			git_ignored = set(read_paths(gi_file))
@@ -228,14 +228,14 @@ def run_real_repos(tally: Tally, quick: bool, info: dict, shard=(0, 1)) -> list[
 				"pathspec_root_only_ignored": len(ours),
 				"git_only": sorted(git_ignored & set(files) - ours)[:10],
 				"pathspec_only": sorted(ours - git_ignored)[:10],
-				"note": "git aplica también .gitignore anidados; pathspec solo el raíz",
+				"note": "git also applies nested .gitignore files; pathspec only the root one",
 			}
 	info["git_vs_pathspec_dirty"] = git_info
 	return sample
 
 
 def corpus_sample() -> list[str]:
-	"""La misma muestra de rutas que usa la pasada completa, sin comparar los repos."""
+	"""The same sample of paths as in a full run, without comparing the repositories."""
 	rng = random.Random(7)
 	sample: list[str] = []
 	base = TESTDATA / "real_repos"
@@ -247,10 +247,10 @@ def corpus_sample() -> list[str]:
 
 def run_corpus(tally: Tally, sample: list[str], quick: bool, guard: "OrigGuard", info: dict,
 			   shard=(0, 1)) -> None:
-	"""Cada .gitignore del corpus contra una muestra de rutas reales mezcladas."""
+	"""Each .gitignore of the corpus against a mixed sample of real paths."""
 	base = TESTDATA / "gitignore_corpus"
 	if not base.exists():
-		print("  (no hay testdata/gitignore_corpus)")
+		print("  (testdata/gitignore_corpus not found)")
 		return
 	files = sorted(p for p in base.rglob("*") if p.is_file() and p.suffix == ".gitignore" or p.name == ".gitignore")
 	if quick:
@@ -260,22 +260,22 @@ def run_corpus(tally: Tally, sample: list[str], quick: bool, guard: "OrigGuard",
 	t0 = time.perf_counter()
 	for i, f in enumerate(files, 1):
 		lines = read_lines(f)
-		# Con miles de líneas, pathspec "simple" tarda minutos con 6.000 rutas:
-		# se reduce la muestra para no confundir lentitud con un cuelgue.
+		# With thousands of lines, pathspec "simple" takes minutes for 6,000 paths: use a
+		# smaller sample, so as not to mistake slowness for a hang.
 		use = paths if len(lines) <= 2_000 else paths[:300]
 		for kind in ("pathspec", "basic", "gitignore"):
 			compare_guarded(tally, guard, f"corpus/{f.relative_to(base).as_posix()}", kind, lines,
 							use, info.setdefault("pathspec_timeouts", []))
 		if i % 100 == 0:
 			print(f"  {i}/{len(files)} .gitignore ({time.perf_counter() - t0:.0f}s)")
-	print(f"  {len(files)} .gitignore x {len(paths):,} rutas")
+	print(f"  {len(files)} .gitignore x {len(paths):,} paths")
 
 
 def run_edge_cases(tally: Tally, info: dict, guard: "OrigGuard") -> None:
 	base = TESTDATA / "edge_cases"
 	cases_file = base / "cases.jsonl"
 	if not cases_file.exists():
-		print("  (no hay testdata/edge_cases/cases.jsonl)")
+		print("  (testdata/edge_cases/cases.jsonl not found)")
 		return
 	git_disagree = []
 	timeouts = info.setdefault("pathspec_timeouts", [])
@@ -293,7 +293,7 @@ def run_edge_cases(tally: Tally, info: dict, guard: "OrigGuard") -> None:
 		if len(timeouts) > before:
 			timeouts[-1]["git_ignored"] = case.get("git_ignored")
 			continue
-		# Informativo: pathspec (GitIgnoreSpec) frente a git.
+		# For information: pathspec (GitIgnoreSpec) against git.
 		spec, err = build("gitignore", lines, "orig")
 		if spec is not None and "git_ignored" in case:
 			ps = bool(spec.match_file(path))
@@ -303,13 +303,13 @@ def run_edge_cases(tally: Tally, info: dict, guard: "OrigGuard") -> None:
 									 "note": case.get("note")})
 	info["edge_cases"] = n
 	info["pathspec_vs_git_disagreements"] = git_disagree
-	print(f"  {n} casos; pathspec no coincide con git en {len(git_disagree)}")
+	print(f"  {n} cases; pathspec does not agree with git in {len(git_disagree)}")
 
 
 def run_wildmatch(tally: Tally, info: dict, guard: "OrigGuard") -> None:
 	f = TESTDATA / "edge_cases" / "wildmatch.jsonl"
 	if not f.exists():
-		print("  (no hay wildmatch.jsonl)")
+		print("  (wildmatch.jsonl not found)")
 		return
 	n = 0
 	for line in f.read_text(encoding="utf-8").split("\n"):
@@ -321,11 +321,11 @@ def run_wildmatch(tally: Tally, info: dict, guard: "OrigGuard") -> None:
 			compare_guarded(tally, guard, f"wildmatch/{case.get('id')}", kind, [case["pattern"]],
 							[case["text"]], info.setdefault("pathspec_timeouts", []))
 	info["wildmatch_cases"] = n
-	print(f"  {n} casos")
+	print(f"  {n} cases")
 
 
 def run_api_edges(tally: Tally) -> None:
-	"""Entradas raras de la API: separadores, PathLike, surrogates, no-str."""
+	"""Odd inputs for the API: separators, PathLike, surrogates, not str."""
 	import os
 	import pathlib
 
@@ -350,7 +350,7 @@ def run_api_edges(tally: Tally) -> None:
 				tally.add_mismatch(where=f"api seps={seps!r}", kind=kind, problem="match_files")
 			if list(orig.match_files(paths, seps, negate=True)) != list(mine.match_files(paths, seps, negate=True)):
 				tally.add_mismatch(where=f"api seps={seps!r}", kind=kind, problem="match_files negate")
-	# PathLike y str subclases mezclados con str normales.
+	# PathLike and str subclasses mixed with normal str.
 	class S(str):
 		pass
 
@@ -360,7 +360,7 @@ def run_api_edges(tally: Tally) -> None:
 		mine, _ = build(kind, lines, "rust")
 		if list(orig.match_files(mixed)) != list(mine.match_files(mixed)):
 			tally.add_mismatch(where="api mixed types", kind=kind, problem="match_files")
-	# Errores: bytes y None deben fallar igual.
+	# Errors: bytes and None must fail in the same way.
 	for bad in ([b"a.log"], [None], ["a.log", 3]):
 		for kind in ("pathspec", "basic", "gitignore"):
 			orig, _ = build(kind, lines, "orig")
@@ -372,13 +372,13 @@ def run_api_edges(tally: Tally) -> None:
 					return ("err", type(e).__name__)
 			if run(orig) != run(mine):
 				tally.add_mismatch(where=f"api bad input {bad!r}", kind=kind,
-								   problem="excepción", orig=run(orig), rust=run(mine))
-	# Iterable que falla a mitad: deben salir los mismos elementos antes del error.
+								   problem="exception", orig=run(orig), rust=run(mine))
+	# An iterable that fails half way: the same items must come out before the error.
 	def gen():
 		yield "a.log"
 		yield "b.txt"
 		yield "c.log"
-		raise OSError("fallo a mitad")
+		raise OSError("failed half way")
 	for kind in ("pathspec", "basic", "gitignore"):
 		out = {}
 		for impl in ("orig", "rust"):
@@ -391,16 +391,16 @@ def run_api_edges(tally: Tally) -> None:
 				got.append(f"OSError:{e}")
 			out[impl] = got
 		if out["orig"] != out["rust"]:
-			tally.add_mismatch(where="api failing iterator", kind=kind, problem="orden/errores", **out)
-	print("  entradas raras de la API comprobadas")
+			tally.add_mismatch(where="api failing iterator", kind=kind, problem="order/errors", **out)
+	print("  odd API inputs checked")
 
 
 def main() -> int:
 	ap = argparse.ArgumentParser()
-	ap.add_argument("--quick", action="store_true", help="muestras más pequeñas")
+	ap.add_argument("--quick", action="store_true", help="smaller samples")
 	ap.add_argument("--parallel-min", type=int, default=None)
 	ap.add_argument("--part", choices=("all", "repos", "corpus", "edges"), default="all")
-	ap.add_argument("--shard", default="0/1", help="i/n: solo la porción i de n de repos o corpus")
+	ap.add_argument("--shard", default="0/1", help="i/n: only part i of n of repos or corpus")
 	ap.add_argument("--report", type=Path, default=REPORT)
 	args = ap.parse_args()
 	shard = tuple(int(x) for x in args.shard.split("/"))
@@ -413,15 +413,15 @@ def main() -> int:
 	corpus_guard = OrigGuard(timeout=300.0)
 	steps = []
 	if args.part in ("all", "repos"):
-		steps.append(("Repos reales", lambda: run_real_repos(tally, args.quick, info, shard)))
+		steps.append(("Real repositories", lambda: run_real_repos(tally, args.quick, info, shard)))
 	if args.part in ("all", "edges"):
 		steps += [
-			("API: entradas raras", lambda: run_api_edges(tally)),
-			("Casos límite (oráculo git)", lambda: run_edge_cases(tally, info, guard)),
-			("wildmatch de git", lambda: run_wildmatch(tally, info, guard)),
+			("API: odd inputs", lambda: run_api_edges(tally)),
+			("Edge cases (git as oracle)", lambda: run_edge_cases(tally, info, guard)),
+			("git's wildmatch", lambda: run_wildmatch(tally, info, guard)),
 		]
 	if args.part in ("all", "corpus"):
-		steps.append(("Corpus de .gitignore",
+		steps.append(("Corpus of .gitignore files",
 					  lambda: run_corpus(tally, corpus_sample(), args.quick, corpus_guard, info, shard)))
 	for name, fn in steps:
 		print(f"== {name}")
@@ -443,11 +443,11 @@ def main() -> int:
 	}
 	args.report.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
 	print()
-	print(f"Rutas comparadas: {tally.checked:,} | specs con Rust: {tally.rust_specs} | "
-		  f"specs en modo original: {tally.fallback_specs}")
-	print(f"DIFERENCIAS: {len(tally.mismatches)} | errores del arnés: {len(tally.errors)} | "
-		  f"casos en que pathspec original se colgó: {len(info.get('pathspec_timeouts', []))}")
-	print(f"Informe: {args.report}")
+	print(f"Paths compared: {tally.checked:,} | Rust specs: {tally.rust_specs} | "
+		  f"fallback specs: {tally.fallback_specs}")
+	print(f"DIFFERENCES: {len(tally.mismatches)} | harness errors: {len(tally.errors)} | "
+		  f"cases where the original pathspec hung: {len(info.get('pathspec_timeouts', []))}")
+	print(f"Report: {args.report}")
 	return 0 if not tally.mismatches and not tally.errors else 1
 
 

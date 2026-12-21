@@ -1,5 +1,5 @@
 """
-Backend compatible con la interfaz interna `pathspec.backend._Backend`.
+Backend with the internal interface of pathspec (`pathspec.backend._Backend`).
 """
 
 from __future__ import annotations
@@ -22,11 +22,11 @@ _BASE_MATCH_FILE = RegexPattern.match_file
 
 class RustBackend(_Backend):
 	"""
-	Backend que delega en el núcleo Rust (:class:`Matcher`).
+	Backend that delegates to the Rust core (:class:`Matcher`).
 
-	Da los mismos resultados que ``SimplePsBackend`` (``gitignore=False``) o
-	``SimpleGiBackend`` (``gitignore=True``). Lanza :class:`Unsupported` al
-	construirse si algún patrón no se puede traducir con garantías.
+	Gives the same results as ``SimplePsBackend`` (``gitignore=False``) or
+	``SimpleGiBackend`` (``gitignore=True``). Raises :class:`Unsupported` on creation
+	if some pattern cannot be translated with an exact guarantee.
 	"""
 
 	__slots__ = ("_matcher", "_patterns", "_gitignore", "_simple")
@@ -37,23 +37,23 @@ class RustBackend(_Backend):
 		includes: list[bool] = []
 		for index, pattern in enumerate(patterns):
 			if pattern.include is None:
-				continue  # Los backends simple también descartan los no-op.
+				continue  # The simple backends discard no-op patterns too.
 			if (
 				not isinstance(pattern, RegexPattern)
 				or type(pattern).match_file is not _BASE_MATCH_FILE
 			):
-				raise Unsupported(f"patrón no soportado: {pattern!r}")
+				raise Unsupported(f"unsupported pattern: {pattern!r}")
 			if type(pattern.include) is not bool:
-				raise Unsupported(f"include no booleano: {pattern.include!r}")
+				raise Unsupported(f"include is not a bool: {pattern.include!r}")
 			rust = pattern._rust if isinstance(pattern, LazyRegexMixin) else None
 			if rust is None:
 				regex = pattern.regex
 				if regex is None:
-					raise Unsupported(f"patrón sin regex: {pattern!r}")
+					raise Unsupported(f"pattern without regex: {pattern!r}")
 				if regex.flags == re.UNICODE and type(regex.pattern) is str:
 					rust = fast_translate(regex.pattern)
 				if rust is None:
-					# Se importa aquí porque casi nunca hace falta (~2 ms).
+					# Imported here because it is almost never needed (~2 ms).
 					from ._translate import translate
 					rust = translate(regex.pattern, regex.flags)
 			regexes.append(rust)
@@ -61,14 +61,14 @@ class RustBackend(_Backend):
 			includes.append(pattern.include)
 		try:
 			self._matcher = Matcher(regexes, indices, includes, gitignore)
-		except ValueError as e:  # Rust no pudo compilar alguna regex.
+		except ValueError as e:  # Rust could not compile some regex.
 			raise Unsupported(str(e)) from e
 		self._patterns = list(patterns)
 		self._gitignore = gitignore
 		self._simple: Optional[_Backend] = None
 
 	def simple(self) -> _Backend:
-		"""Backend original de pathspec, para los casos que Rust no cubre."""
+		"""pathspec's own backend, for the cases that Rust does not cover."""
 		if self._simple is None:
 			cls = SimpleGiBackend if self._gitignore else SimplePsBackend
 			self._simple = cls(self._patterns)  # type: ignore[arg-type]
@@ -80,7 +80,7 @@ class RustBackend(_Backend):
 		try:
 			return self._matcher.match_file(file)
 		except UnicodeEncodeError:
-			# str con surrogates (p. ej. nombres de archivo no UTF-8 en Linux).
+			# str with surrogates (e.g. file names that are not UTF-8 on Linux).
 			return self.simple().match_file(file)
 
 	def check_batch(self, files: list, seps: list[str]):
@@ -92,8 +92,8 @@ class RustBackend(_Backend):
 
 def pathspec_backend(patterns: Sequence[Pattern]) -> _Backend:
 	"""
-	Fábrica para ``PathSpec(..., _test_backend_factory=...)``. Si los patrones
-	no se pueden acelerar, devuelve el backend simple de pathspec.
+	Factory for ``PathSpec(..., _test_backend_factory=...)``. If the patterns cannot
+	be accelerated, returns pathspec's simple backend.
 	"""
 	try:
 		return RustBackend(patterns, gitignore=False)
@@ -102,7 +102,7 @@ def pathspec_backend(patterns: Sequence[Pattern]) -> _Backend:
 
 
 def gitignore_backend(patterns: Sequence[Pattern]) -> _Backend:
-	"""Fábrica para ``GitIgnoreSpec(..., _test_backend_factory=...)``."""
+	"""Factory for ``GitIgnoreSpec(..., _test_backend_factory=...)``."""
 	try:
 		return RustBackend(patterns, gitignore=True)
 	except Unsupported:

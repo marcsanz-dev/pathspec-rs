@@ -1,18 +1,18 @@
 """
-Ejecuta la suite de tests OFICIAL de pathspec (clonada en third_party/) contra
-pathspec-rs, sin modificar sus archivos.
+Runs pathspec's OFFICIAL test suite (cloned in third_party/) against pathspec-rs,
+without modifying its files.
 
-Qué hace:
-- Sustituye `PathSpec` y `GitIgnoreSpec` dentro de los módulos de test por las
-  clases de pathspec-rs (así los tests que no eligen backend usan Rust).
-- Cambia la lista BACKENDS de los tests a ["rust"], así que cada caso
-  parametrizado se ejecuta con: simple (sin optimizar), simple, y rust.
-- Opciones para forzar los caminos difíciles del código:
-    --parallel-min N   umbral para usar varios hilos (0 = siempre en paralelo)
-    --chunk N          tamaño de bloque fijo (1 = una ruta por bloque)
+What it does:
+- Replaces `PathSpec` and `GitIgnoreSpec` inside the test modules with the classes
+  of pathspec-rs (so tests that do not choose a backend use Rust).
+- Changes the BACKENDS list of the tests to ["rust"], so each parametrized case
+  runs with: simple (not optimized), simple, and rust.
+- Options to force the difficult paths of the code:
+      --parallel-min N   threshold to use several threads (0 = always)
+      --chunk N          fixed block size (1 = one path per block)
 
-Uso:
-    .venv/Scripts/python pathspec-rs/tests/run_upstream_suite.py [--parallel-min 0] [--chunk 1]
+Usage:
+    python tests/run_upstream_suite.py [--parallel-min 0] [--chunk 1]
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import sys
 import unittest
 from pathlib import Path
 
-import pathspec_rs  # Importar antes de tocar sys.path: usa el pathspec instalado.
+import pathspec_rs  # Import before touching sys.path: use the installed pathspec.
 from pathspec_rs import _spec
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,7 +53,7 @@ def main() -> int:
 		_spec._FIRST_CHUNK = args.chunk
 		_spec._MAX_CHUNK = args.chunk
 
-	# Contadores: cuántos specs usaron Rust y cuántos cayeron al backend original.
+	# Counters: how many specs used Rust and how many fell back to the original.
 	stats = {"rust": 0, "fallback": 0, "batch_calls": 0, "single_calls": 0}
 	orig_make = _spec._make
 
@@ -101,12 +101,12 @@ def main() -> int:
 		suite.addTests(loader.loadTestsFromModule(mod))
 
 	import pathspec
-	print(f"pathspec {pathspec.__version__} desde {Path(pathspec.__file__).parent}")
+	print(f"pathspec {pathspec.__version__} from {Path(pathspec.__file__).parent}")
 	print(f"pathspec-rs {pathspec_rs.__version__} | parallel_min={pathspec_rs.get_parallel_min()} "
 		  f"| chunk={_spec._FIRST_CHUNK}..{_spec._MAX_CHUNK}")
 	result = unittest.TextTestRunner(verbosity=2 if args.verbose else 1).run(suite)
-	print(f"Specs con backend Rust: {stats['rust']} | caídos al original: {stats['fallback']} "
-		  f"| llamadas por lotes: {stats['batch_calls']} | llamadas sueltas: {stats['single_calls']}")
+	print(f"Specs with the Rust backend: {stats['rust']} | fallbacks: {stats['fallback']} "
+		  f"| batch calls: {stats['batch_calls']} | single calls: {stats['single_calls']}")
 	return 0 if result.wasSuccessful() else 1
 
 

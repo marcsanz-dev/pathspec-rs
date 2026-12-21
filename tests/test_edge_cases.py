@@ -1,4 +1,4 @@
-"""Casos límite escritos a mano: pathspec-rs debe responder igual que pathspec."""
+"""Hand-written edge cases: pathspec-rs must answer the same as pathspec."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ CASES = [
 	for line in (Path(__file__).parent / "data" / "edge_cases.jsonl").read_text(encoding="utf-8").split("\n")
 	if line
 ]
-# Con estos patrones pathspec tarda un tiempo exponencial en responder.
+# pathspec takes an exponential time to answer with these patterns.
 HANGS = {"adv-long-659", "adv-long-660", "adv-long-661"}
 
 

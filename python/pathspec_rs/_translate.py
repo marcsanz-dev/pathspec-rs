@@ -1,22 +1,22 @@
 r"""
-Traducción de expresiones regulares de Python (`re`) al dialecto del crate
-`regex` de Rust, sin cambiar su significado.
+Translation of Python regular expressions (`re`) to the syntax of Rust's `regex`
+crate, without changing their meaning.
 
-En vez de reescribir el texto de la regex a mano, se usa el propio parser de
-Python (`re._parser` / `sre_parse`) para obtener el árbol de la expresión y se
-genera la regex de Rust nodo a nodo. Así se evitan diferencias silenciosas como:
+Instead of rewriting the text of the regex by hand, Python's own parser
+(`re._parser` / `sre_parse`) provides the syntax tree, and the Rust regex is
+generated node by node. This avoids silent differences such as:
 
-- `[[:alpha:]]`: en Python es una clase con los caracteres `[:alph` seguida de
-  `]`; en Rust sería la clase POSIX "alfabético".
-- `&&`, `--`, `~~` dentro de una clase: en Rust son operaciones de conjuntos.
-- `$`: en Python también coincide justo antes de un `\n` final; en Rust no.
-- `\d`, `\w`, `\s`: Python y Rust usan definiciones Unicode ligeramente
-  distintas. Aquí se generan los conjuntos exactos que usa Python.
+- `[[:alpha:]]`: in Python, a class with the characters `[:alph` followed by `]`;
+  in Rust it would be the POSIX class "alphabetic".
+- `&&`, `--`, `~~` inside a class: in Rust they are set operations.
+- `$`: in Python it also matches right before a final `\n`; not in Rust.
+- `\d`, `\w`, `\s`: Python and Rust use slightly different Unicode definitions.
+  The exact sets that Python uses are generated here.
 
-Cualquier construcción que Rust no soporte igual (lookarounds, referencias a
-grupos, `\b`, grupos atómicos...) lanza `Unsupported`, y entonces pathspec-rs
-usa el backend original de pathspec para ese spec. Nunca se arriesga a dar un
-resultado distinto.
+Any construct that Rust does not support in the same way (lookarounds,
+backreferences, `\b`, atomic groups...) raises `Unsupported`, and pathspec-rs then
+uses pathspec's original backend for that spec. It never risks giving a different
+result.
 """
 
 from __future__ import annotations
@@ -39,13 +39,13 @@ from ._patterns import Unsupported
 _MAXREPEAT = _c.MAXREPEAT
 _SAFE = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")
 
-# Flags de Python que sabemos traducir.
+# Python flags that can be translated.
 _I, _S, _M, _X, _A, _U, _L = (re.IGNORECASE, re.DOTALL, re.MULTILINE, re.VERBOSE,
 							  re.ASCII, re.UNICODE, re.LOCALE)
 
 
 def _lit(cp: int) -> str:
-	"""Un carácter literal, seguro tanto fuera como dentro de una clase."""
+	"""A literal character, safe both outside and inside a class."""
 	ch = chr(cp)
 	if ch in _SAFE:
 		return ch
@@ -55,8 +55,8 @@ def _lit(cp: int) -> str:
 @lru_cache(maxsize=None)
 def _category_class(name: str, ascii_only: bool) -> str:
 	"""
-	Contenido (sin corchetes) del conjunto exacto de caracteres que Python
-	considera `\\d`, `\\s` o `\\w` para un patrón `str`.
+	Contents (without brackets) of the exact set of characters that Python considers
+	`\\d`, `\\s` or `\\w` in a `str` pattern.
 	"""
 	probe = re.compile({"digit": r"\d", "space": r"\s", "word": r"\w"}[name],
 					   re.ASCII if ascii_only else 0)
@@ -91,9 +91,9 @@ class _Emitter:
 		self.group_names = group_names
 
 	def category(self, code) -> str:
-		"""Clase (con corchetes) equivalente a una categoría de Python."""
+		"""Class (with brackets) equivalent to one of Python's categories."""
 		if code not in _CATEGORIES:
-			raise Unsupported(f"categoría {code}")
+			raise Unsupported(f"category {code}")
 		name, negated = _CATEGORIES[code]
 		body = _category_class(name, self.ascii)
 		return f"[^{body}]" if negated else f"[{body}]"
@@ -107,7 +107,7 @@ class _Emitter:
 		if op is _c.NOT_LITERAL:
 			return f"[^{_lit(av)}]"
 		if op is _c.ANY:
-			# Sin DOTALL, `.` no coincide con "\n" ni en Python ni en Rust.
+			# Without DOTALL, `.` does not match "\n" in Python nor in Rust.
 			return "(?s:.)" if flags & _S else "[^\\n]"
 		if op is _c.IN:
 			return self.charclass(av)
@@ -130,9 +130,9 @@ class _Emitter:
 			else:
 				q = f"{{{lo},{hi}}}"
 			return inner + q + ("?" if op is _c.MIN_REPEAT else "")
-		if op is _c.CATEGORY:  # pragma: no cover (solo aparece dentro de IN)
+		if op is _c.CATEGORY:  # pragma: no cover (only appears inside IN)
 			return self.category(av)
-		raise Unsupported(f"operación {op}")
+		raise Unsupported(f"operation {op}")
 
 	def charclass(self, items) -> str:
 		parts: list[str] = []
@@ -146,12 +146,12 @@ class _Emitter:
 				lo, hi = av
 				parts.append(f"{_lit(lo)}-{_lit(hi)}")
 			elif op is _c.CATEGORY:
-				# Clase anidada: Rust admite [a[^b]] y [a[b]].
+				# Nested class: Rust accepts [a[^b]] and [a[b]].
 				parts.append(self.category(av))
 			else:
-				raise Unsupported(f"elemento de clase {op}")
+				raise Unsupported(f"class member {op}")
 		if not parts:
-			raise Unsupported("clase vacía")
+			raise Unsupported("empty class")
 		return "[" + ("^" if negate else "") + "".join(parts) + "]"
 
 	def at(self, code, flags: int) -> str:
@@ -161,17 +161,17 @@ class _Emitter:
 		if code is _c.AT_BEGINNING_STRING:
 			return "\\A"
 		if code is _c.AT_END:
-			# Python: final del texto o justo antes de un "\n" final.
+			# Python: end of the text or right before a final "\n".
 			return "(?m:$)" if multiline else "(?:\\n?\\z)"
 		if code is _c.AT_END_STRING:
 			return "\\z"
-		raise Unsupported(f"ancla {code}")  # \b y \B: definiciones distintas
+		raise Unsupported(f"anchor {code}")  # \b and \B: different definitions
 
 	def subpattern(self, av, flags: int) -> str:
 		group, add_flags, del_flags, item = av
 		new_flags = (flags | add_flags) & ~del_flags
 		if (add_flags | del_flags) & (_A | _L | _U):
-			raise Unsupported("flags ASCII/LOCALE/UNICODE locales")
+			raise Unsupported("local ASCII/LOCALE/UNICODE flags")
 		body = self.seq(item, new_flags)
 		on = "".join(f for f, bit in (("i", _I), ("s", _S), ("m", _M)) if add_flags & bit)
 		off = "".join(f for f, bit in (("i", _I), ("s", _S), ("m", _M)) if del_flags & bit)
@@ -184,7 +184,7 @@ class _Emitter:
 
 
 def _uses_local_ignorecase(items) -> bool:
-	"""¿Algún grupo activa (?i:...) localmente?"""
+	"""Does some group turn on (?i:...) locally?"""
 	for op, av in items:
 		if op is _c.SUBPATTERN:
 			_group, add_flags, _del, sub = av
@@ -201,14 +201,15 @@ def _uses_local_ignorecase(items) -> bool:
 
 def _check_end_anchors(items, tail: bool) -> None:
 	"""
-	En Python `$` no consume el `\\n` final; su equivalente en Rust sí. Solo dan lo
-	mismo si `$` es lo último que se evalúa, así que en otra posición no se traduce.
+	In Python `$` does not consume the final `\\n`; its equivalent in Rust does. They
+	are only the same if `$` is the last thing to be evaluated, so it is not
+	translated anywhere else.
 	"""
 	last = len(items) - 1
 	for i, (op, av) in enumerate(items):
 		is_tail = tail and i == last
 		if op is _c.AT and av is _c.AT_END and not is_tail:
-			raise Unsupported("$ en mitad de la regex")
+			raise Unsupported("$ in the middle of the regex")
 		if op is _c.SUBPATTERN:
 			_check_end_anchors(av[3], is_tail)
 		elif op is _c.BRANCH:
@@ -221,33 +222,32 @@ def _check_end_anchors(items, tail: bool) -> None:
 @lru_cache(maxsize=8192)
 def translate(pattern: str, flags: int = 0) -> str:
 	"""
-	Traduce la regex de Python *pattern* (con sus *flags* de compilación) a una
-	regex de Rust con el mismo significado para búsquedas con `search()`.
+	Translate the Python regex *pattern* (with its compile *flags*) to a Rust regex
+	with the same meaning for searches with `search()`.
 
-	Lanza :class:`Unsupported` si no puede garantizarlo.
+	Raises :class:`Unsupported` if that cannot be guaranteed.
 	"""
 	if not isinstance(pattern, str):
-		raise Unsupported("patrón bytes")
+		raise Unsupported("bytes pattern")
 	if flags & _L:
 		raise Unsupported("LOCALE")
 	try:
-		# pathspec ya compiló esta regex con `re` (y emitió sus avisos, p. ej.
-		# "Possible nested set"); no los repetimos al volver a analizarla.
+		# pathspec has already compiled this regex with `re` (and shown its warnings,
+		# e.g. "Possible nested set"): do not repeat them when parsing it again.
 		with warnings.catch_warnings():
 			warnings.simplefilter("ignore")
 			parsed = _p.parse(pattern, flags)
 	except re.error as e:  # pragma: no cover
-		raise Unsupported(f"regex inválida: {e}") from e
+		raise Unsupported(f"invalid regex: {e}") from e
 	state = parsed.state
 	all_flags = state.flags | flags
 	if all_flags & _I or _uses_local_ignorecase(parsed.data):
-		# Python y Rust pliegan mayúsculas/minúsculas de forma distinta en
-		# algunos caracteres Unicode (p. ej. Python hace coincidir "İ" con
-		# (?i)[a-z] y Rust no). pathspec nunca genera (?i), así que ante la duda
-		# se usa el backend original.
+		# Python and Rust fold case differently for some Unicode characters (e.g. in
+		# Python "İ" matches (?i)[a-z], and in Rust it does not). pathspec never
+		# generates (?i), so the original backend is used to be safe.
 		raise Unsupported("IGNORECASE")
 	_check_end_anchors(parsed.data, True)
 	group_names = {gid: name for name, gid in state.groupdict.items()}
 	body = _Emitter(all_flags, group_names).seq(parsed.data, all_flags)
-	# `.` y las anclas ya se emiten de forma explícita según DOTALL/MULTILINE.
+	# `.` and the anchors have already been written according to DOTALL/MULTILINE.
 	return body

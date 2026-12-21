@@ -1,16 +1,17 @@
 """
-Subclases de `pathspec.PathSpec` y `pathspec.GitIgnoreSpec` que usan el núcleo
-Rust y procesan las listas de rutas por lotes.
+Subclasses of `pathspec.PathSpec` and `pathspec.GitIgnoreSpec` that use the Rust
+core and process lists of paths in batches.
 
-Por qué por lotes: el bucle de Python de `match_files()` (normalizar cada ruta
-y llamar al backend archivo a archivo) cuesta por sí solo más que todo el
-trabajo de Rust. Aquí se manda a Rust un bloque de rutas en una sola llamada y
-Rust también normaliza. Los bloques empiezan pequeños y van creciendo, para no
-adelantar trabajo si quien consume solo quiere los primeros resultados.
+Why batches: the Python loop in `match_files()` (normalize each path and call the
+backend, one file at a time) costs more than all the work done by Rust. Here a
+block of paths is sent to Rust in a single call, and Rust normalizes them too.
+Blocks start small and grow, so as not to do work in advance if the consumer only
+wants the first results.
 """
 
 from __future__ import annotations
 
+import os
 from collections.abc import Collection, Iterable, Iterator
 from itertools import compress
 from typing import Optional
@@ -25,25 +26,25 @@ from ._backend import RustBackend
 from ._pathspec_rs import CODE_FALLBACK
 from ._patterns import LazyBasicPattern, LazySpecPattern, Unsupported
 
-# Referencias a los métodos originales tomadas al importar, por si alguien
-# sustituye `pathspec.PathSpec` por nuestra clase (como hacen los tests).
+# The original methods, taken on import in case somebody replaces
+# `pathspec.PathSpec` with our class (as the tests do).
 _ORIG_PS_MAKE = pathspec.PathSpec._make_backend
 _ORIG_GI_MAKE = pathspec.GitIgnoreSpec._make_backend
 
 _FIRST_CHUNK = 256
 _MAX_CHUNK = 65_536
-_INCLUDE = (None, True, False)  # código -> valor de include
+_INCLUDE = (None, True, False)  # code -> value of include
 _FALLBACK_BYTE = bytes([CODE_FALLBACK])
-# Tablas para bytes.translate(): código -> 1 si la ruta se devuelve.
+# Tables for bytes.translate(): code -> 1 if the path is returned.
 _MASK = bytes([0, 1, 0, 0] + [0] * 252)
 _MASK_NEGATE = bytes([1, 0, 1, 0] + [0] * 252)
 
 
 def _chunks(items: Iterable) -> Iterator[tuple[list, Optional[BaseException]]]:
 	"""
-	Parte *items* en bloques crecientes. Si el iterable lanza una excepción a
-	mitad, devuelve primero lo leído hasta entonces junto con la excepción, para
-	que se procese en el mismo orden que lo haría pathspec.
+	Split *items* into growing blocks. If the iterable raises an exception half way,
+	yield what had been read up to then together with the exception, so that it is
+	processed in the same order as pathspec would.
 	"""
 	it = iter(items)
 	size = _FIRST_CHUNK
@@ -58,7 +59,7 @@ def _chunks(items: Iterable) -> Iterator[tuple[list, Optional[BaseException]]]:
 			if chunk:
 				yield chunk, None
 			return
-		except BaseException as e:  # noqa: BLE001 - se relanza tal cual
+		except BaseException as e:  # noqa: BLE001 - raised again as it is
 			error = e
 		yield chunk, error
 		if error is not None:
@@ -67,7 +68,7 @@ def _chunks(items: Iterable) -> Iterator[tuple[list, Optional[BaseException]]]:
 
 
 def _seps(separators: Optional[Collection[str]]) -> Optional[list[str]]:
-	"""Separadores para Rust, o None si hay que usar el camino de Python."""
+	"""The separators for Rust, or None if the Python path has to be used."""
 	if separators is None:
 		return list(NORMALIZE_PATH_SEPS)
 	seps = list(separators)
@@ -77,7 +78,7 @@ def _seps(separators: Optional[Collection[str]]) -> Optional[list[str]]:
 
 
 def _lazy_ok(backend, test_factory) -> bool:
-	"""¿Va a usarse Rust? Entonces los patrones pueden retrasar `re.compile`."""
+	"""Is Rust going to be used? Then patterns can postpone `re.compile`."""
 	return backend in (None, "best", "rust") and test_factory is None
 
 
@@ -91,7 +92,7 @@ def _make(name, patterns, *, gitignore: bool, original):
 
 
 class _RustMixin:
-	"""Sustituye los métodos que recorren muchas rutas por versiones por lotes."""
+	"""Replaces the methods that go through many paths with batched versions."""
 
 	_backend: object
 
@@ -115,7 +116,7 @@ class _RustMixin:
 		for chunk, error in _chunks(files):
 			codes, _ = backend.match_batch(chunk, seps)
 			if _FALLBACK_BYTE not in codes:
-				# Camino rápido: el filtrado lo hace itertools.compress en C.
+				# Fast path: itertools.compress does the filtering in C.
 				yield from compress(chunk, codes.translate(table))
 				if error is not None:
 					raise error
@@ -188,9 +189,41 @@ class _RustMixin:
 			if error is not None:
 				raise error
 
+	def _walk_tree(self, mode, root, on_error, follow_links, filter_files):
+		"""The results for a tree walked by Rust, or None if pathspec has to do it."""
+		backend = self._rust()
+		if backend is None:
+			return None
+		if on_error is not None and not callable(on_error):
+			raise TypeError(f"on_error:{on_error!r} is not callable.")
+		from ._walk import TreeWalk, is_utf8
+		root = os.path.abspath(root)
+		if not is_utf8(root):
+			return None
+		follow = True if follow_links is None else follow_links
+		return TreeWalk(backend._matcher, mode, root, on_error, follow, filter_files).walk()
+
+	def match_tree_files(self, root, on_error=None, follow_links=None, *, negate=None) -> Iterator[str]:
+		results = None
+		if type(self).match_files is _RustMixin.match_files:
+			results = self._walk_tree(
+				1 if negate else 0, root, on_error, follow_links,
+				lambda files: self.match_files(files, negate=negate))
+		if results is None:
+			results = super().match_tree_files(root, on_error, follow_links, negate=negate)  # type: ignore[misc]
+		yield from results
+
+	def check_tree_files(self, root, on_error=None, follow_links=None) -> Iterator[CheckResult]:
+		results = None
+		if type(self).check_files is _RustMixin.check_files:
+			results = self._walk_tree(2, root, on_error, follow_links, self.check_files)
+		if results is None:
+			results = super().check_tree_files(root, on_error, follow_links)  # type: ignore[misc]
+		yield from results
+
 
 class PathSpec(_RustMixin, pathspec.PathSpec):
-	"""`pathspec.PathSpec` con backend Rust por defecto."""
+	"""`pathspec.PathSpec` with the Rust backend by default."""
 
 	@classmethod
 	def from_lines(cls, pattern_factory, lines, *, backend=None, _test_backend_factory=None):
@@ -208,12 +241,12 @@ class PathSpec(_RustMixin, pathspec.PathSpec):
 
 
 class GitIgnoreSpec(_RustMixin, pathspec.GitIgnoreSpec):
-	"""`pathspec.GitIgnoreSpec` con backend Rust por defecto."""
+	"""`pathspec.GitIgnoreSpec` with the Rust backend by default."""
 
 	@classmethod
 	def from_lines(cls, lines, pattern_factory=None, *, backend=None, _test_backend_factory=None):
 		if (isinstance(lines, (str, bytes)) or callable(lines)) and _is_iterable(pattern_factory):
-			# pathspec admite los argumentos en el orden de PathSpec.
+			# pathspec accepts the arguments in the order of PathSpec too.
 			pattern_factory, lines = lines, pattern_factory
 		if _lazy_ok(backend, _test_backend_factory) and (
 			pattern_factory is None

@@ -1,18 +1,20 @@
-//! Núcleo en Rust de `pathspec-rs`.
+//! Rust core of `pathspec-rs`.
 //!
-//! Recibe las expresiones regulares que genera pathspec (ya traducidas al
-//! dialecto de Rust por `pathspec_rs._translate`) y responde lo mismo que los
-//! backends "simple" de pathspec:
+//! Takes the regular expressions that pathspec generates (already translated to
+//! the syntax of the `regex` crate) and answers the same as pathspec's "simple"
+//! backends:
 //!
-//! - Modo `PathSpec`: gana el último patrón (índice más alto) que coincide.
-//! - Modo `GitIgnoreSpec`: además distingue si la coincidencia vino de un patrón
-//!   de directorio (grupo `ps_d`) y aplica las mismas prioridades que
+//! - `PathSpec` mode: the last pattern that matches (highest index) wins.
+//! - `GitIgnoreSpec` mode: it also matters whether the match came from a
+//!   directory pattern (group `ps_d`), with the same priorities as
 //!   `SimpleGiBackend.match_file()`.
 //!
-//! Para listas grandes, `match_batch` procesa todas las rutas en una sola
-//! llamada y, por encima de un umbral, en paralelo sin el GIL.
+//! Lists of paths are handled in a single call and, above a certain size, by
+//! several threads without the GIL.
 
 mod fast;
+mod pool;
+mod walk;
 
 use std::borrow::Cow;
 use std::sync::OnceLock;
@@ -26,52 +28,55 @@ use pyo3::types::{PyBool, PyBytes, PyInt, PyList, PyString, PyType};
 use rayon::prelude::*;
 use regex::bytes::{Regex, RegexBuilder, RegexSet, RegexSetBuilder};
 
-/// Límite de tamaño de los programas de regex compilados.
+use crate::pool::SharedPool;
+
+/// Size limit of the compiled regex programs.
 const SIZE_LIMIT: usize = 256 << 20;
-/// Memoria del DFA perezoso. Con cientos de patrones el valor por defecto se
-/// queda corto y el motor cae a un modo mucho más lento (medido: 4,5 s -> 0,11 s).
+/// Memory for the lazy DFA. The default is too small for hundreds of patterns,
+/// and the engine then falls back to a much slower mode (4.5 s instead of 0.11 s
+/// in one measurement).
 const DFA_SIZE_LIMIT: usize = 128 << 20;
-/// Nombre del grupo que pathspec usa para marcar coincidencias de directorio.
+/// The group pathspec uses to mark directory matches.
 const DIR_GROUP: &str = "(?P<ps_d>";
 
-/// A partir de cuántas rutas `match_batch` usa varios hilos.
+/// From how many paths a list is split among several threads.
 static PARALLEL_MIN: AtomicUsize = AtomicUsize::new(16_384);
 
-/// Códigos que devuelve `match_batch` (uno por ruta).
-const CODE_NONE: u8 = 0; // ningún patrón coincide -> include = None
+static POOL: SharedPool = SharedPool::new();
+
+/// Result codes, one per path.
+const CODE_NONE: u8 = 0; // no pattern matches: include = None
 const CODE_INCLUDE: u8 = 1; // include = True
 const CODE_EXCLUDE: u8 = 2; // include = False
-const CODE_FALLBACK: u8 = 3; // no es un str exacto o no es UTF-8 válido: lo resuelve Python
+const CODE_FALLBACK: u8 = 3; // not a plain str, or not valid UTF-8: left to Python
 
 #[pyclass(frozen, module = "pathspec_rs._pathspec_rs")]
 struct Matcher {
     set: RegexSet,
     sources: Vec<String>,
-    /// Regex individuales, compiladas solo cuando hace falta leer el grupo `ps_d`.
+    /// One regex per pattern, compiled only when its `ps_d` group has to be read.
     singles: Vec<OnceLock<Regex>>,
     has_dir_group: Vec<bool>,
-    /// Índice original del patrón en `spec.patterns`.
+    /// Index of each pattern in `spec.patterns`.
     indices: Vec<usize>,
     includes: Vec<bool>,
     gitignore: bool,
 }
 
 fn build_single(src: &str) -> Result<Regex, regex::Error> {
-    RegexBuilder::new(src)
-        .size_limit(SIZE_LIMIT)
-        .dfa_size_limit(DFA_SIZE_LIMIT)
-        .build()
+    RegexBuilder::new(src).size_limit(SIZE_LIMIT).dfa_size_limit(DFA_SIZE_LIMIT).build()
 }
 
 impl Matcher {
-    /// ¿La coincidencia del patrón `si` capturó el grupo de directorio?
-    /// Equivale a `bool(match.groupdict().get('ps_d'))` en Python.
+    /// Did pattern `si` capture the directory group?
+    /// Same as `bool(match.groupdict().get('ps_d'))` in Python.
     fn dir_mark(&self, si: usize, path: &str) -> bool {
         if !self.has_dir_group[si] {
             return false;
         }
-        let re = self.singles[si]
-            .get_or_init(|| build_single(&self.sources[si]).expect("validada en new()"));
+        let re = self.singles[si].get_or_init(|| {
+            build_single(&self.sources[si]).expect("it already compiled as part of the set")
+        });
         match re.captures(path.as_bytes()) {
             Some(caps) => caps.name("ps_d").is_some_and(|m| !m.is_empty()),
             None => false,
@@ -84,12 +89,11 @@ impl Matcher {
             return (None, None);
         }
         if !self.gitignore {
-            // PathSpec: el patrón con el índice más alto gana.
             let si = matches.iter().next_back().expect("matched_any");
             return (Some(self.includes[si]), Some(self.indices[si]));
         }
-        // GitIgnoreSpec: réplica literal de SimpleGiBackend.match_file() con
-        // los patrones recorridos en orden inverso.
+        // A literal copy of SimpleGiBackend.match_file(), which goes through the
+        // patterns in reverse order.
         let mut out: (Option<bool>, Option<usize>) = (None, None);
         let mut out_priority = 0u8;
         for si in matches.iter().rev() {
@@ -116,9 +120,34 @@ impl Matcher {
             },
         }
     }
+
+    /// Normalizes and checks every path: `(code, index)` for each one.
+    fn batch(&self, py: Python<'_>, paths: &Bound<'_, PyList>, seps: &[String]) -> Vec<(u8, i64)> {
+        if paths.len() < PARALLEL_MIN.load(Ordering::Relaxed) {
+            // Short list: no copies, no threads.
+            return paths
+                .iter()
+                .map(|item| match exact_str(&item) {
+                    Some(s) => self.code(Some(&normalize(s, seps))),
+                    None => self.code(None),
+                })
+                .collect();
+        }
+        // Long list: copy the (normalized) paths, so that the GIL can be released
+        // and the work shared among threads.
+        let owned: Vec<Option<String>> = paths
+            .iter()
+            .map(|item| exact_str(&item).map(|s| normalize(s, seps).into_owned()))
+            .collect();
+        let check = |p: &Option<String>| self.code(p.as_deref());
+        py.detach(|| match POOL.get(0) {
+            Some(pool) => pool.install(|| owned.par_iter().map(check).collect()),
+            None => owned.iter().map(check).collect(),
+        })
+    }
 }
 
-/// Réplica de `pathspec.util.normalize_file()` para un `str`.
+/// Same as `pathspec.util.normalize_file()` for a `str`.
 fn normalize<'a>(path: &'a str, seps: &[String]) -> Cow<'a, str> {
     let mut cur: Cow<'a, str> = Cow::Borrowed(path);
     for sep in seps {
@@ -143,32 +172,72 @@ fn normalize<'a>(path: &'a str, seps: &[String]) -> Cow<'a, str> {
     }
 }
 
-/// Devuelve el texto de un `str` exacto (no subclases) o `None`.
+/// The text of an exact `str` (not a subclass), or `None`.
 fn exact_str<'a>(item: &'a Bound<'_, PyAny>) -> Option<&'a str> {
     let s = item.cast_exact::<PyString>().ok()?;
     s.to_str().ok()
 }
 
-impl Matcher {
-    /// Normaliza y comprueba todas las rutas: `(código, índice)` por ruta.
-    fn batch(&self, py: Python<'_>, paths: &Bound<'_, PyList>, seps: &[String]) -> Vec<(u8, i64)> {
-        if paths.len() < PARALLEL_MIN.load(Ordering::Relaxed) {
-            // Lista pequeña: sin copias y sin hilos.
-            return paths
-                .iter()
-                .map(|item| match exact_str(&item) {
-                    Some(s) => self.code(Some(&normalize(s, seps))),
-                    None => self.code(None),
-                })
-                .collect();
+/// Creates `pathspec.util.CheckResult` objects without running Python code.
+///
+/// It is a frozen dataclass, so its `__init__` makes three calls to
+/// `object.__setattr__`. This does the same through the C API.
+struct ResultFactory<'py> {
+    cls: Bound<'py, PyType>,
+    names: [Bound<'py, PyString>; 3],
+    none: Bound<'py, PyAny>,
+    include: Bound<'py, PyAny>,
+    exclude: Bound<'py, PyAny>,
+    /// The pattern indexes as Python integers.
+    ints: Vec<Bound<'py, PyInt>>,
+}
+
+impl<'py> ResultFactory<'py> {
+    fn new(py: Python<'py>, cls: &Bound<'py, PyType>, matcher: &Matcher) -> Self {
+        let max = matcher.indices.iter().max().map_or(0, |m| m + 1);
+        ResultFactory {
+            cls: cls.clone(),
+            names: [
+                intern!(py, "file").clone(),
+                intern!(py, "include").clone(),
+                intern!(py, "index").clone(),
+            ],
+            none: py.None().into_bound(py),
+            include: PyBool::new(py, true).to_owned().into_any(),
+            exclude: PyBool::new(py, false).to_owned().into_any(),
+            ints: (0..max).map(|i| PyInt::new(py, i)).collect(),
         }
-        // Lista grande: copiar las rutas (ya normalizadas) para poder soltar el
-        // GIL y repartir el trabajo entre hilos.
-        let owned: Vec<Option<String>> = paths
-            .iter()
-            .map(|item| exact_str(&item).map(|s| normalize(s, seps).into_owned()))
-            .collect();
-        py.detach(|| owned.par_iter().map(|p| self.code(p.as_deref())).collect())
+    }
+
+    /// `code` must not be `CODE_FALLBACK`.
+    fn create(
+        &self,
+        file: &Bound<'py, PyAny>,
+        code: u8,
+        index: i64,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let py = file.py();
+        let (include, index) = match code {
+            CODE_INCLUDE => (&self.include, self.ints[index as usize].as_any()),
+            CODE_EXCLUDE => (&self.exclude, self.ints[index as usize].as_any()),
+            _ => (&self.none, &self.none),
+        };
+        // SAFETY: `cls` is a live type and the GIL is held. PyType_GenericAlloc
+        // returns a new reference (or NULL with an exception set), and
+        // PyObject_GenericSetAttr is `object.__setattr__`, which is what the
+        // dataclass itself uses.
+        let obj = unsafe {
+            Bound::from_owned_ptr_or_err(py, ffi::PyType_GenericAlloc(self.cls.as_type_ptr(), 0))?
+        };
+        for (name, value) in self.names.iter().zip([file, include, index]) {
+            let rc = unsafe {
+                ffi::PyObject_GenericSetAttr(obj.as_ptr(), name.as_ptr(), value.as_ptr())
+            };
+            if rc != 0 {
+                return Err(PyErr::fetch(py));
+            }
+        }
+        Ok(obj)
     }
 }
 
@@ -183,7 +252,7 @@ impl Matcher {
     ) -> PyResult<Self> {
         if regexes.len() != indices.len() || regexes.len() != includes.len() {
             return Err(PyValueError::new_err(
-                "regexes, indices e includes deben tener la misma longitud",
+                "regexes, indices and includes must have the same length",
             ));
         }
         let set = RegexSetBuilder::new(&regexes)
@@ -191,36 +260,24 @@ impl Matcher {
             .dfa_size_limit(DFA_SIZE_LIMIT)
             .build()
             .map_err(|e| PyValueError::new_err(e.to_string()))?;
-        let has_dir_group: Vec<bool> = regexes
-            .iter()
-            .map(|r| gitignore && r.contains(DIR_GROUP))
-            .collect();
-        // Las regex sueltas (para leer el grupo `ps_d`) se compilan bajo demanda:
-        // si el RegexSet con todas ellas compiló con estos mismos límites, cada
-        // una por separado también compila. Compilarlas todas aquí costaba
-        // ~50 ms con 300 patrones.
+        let has_dir_group = regexes.iter().map(|r| gitignore && r.contains(DIR_GROUP)).collect();
+        // Individual regexes are compiled on demand: with 300 patterns, compiling
+        // all of them here took about 50 ms. They cannot fail later, because the
+        // set that contains them compiled with these same limits.
         let singles = (0..regexes.len()).map(|_| OnceLock::new()).collect();
-        Ok(Matcher {
-            set,
-            sources: regexes,
-            singles,
-            has_dir_group,
-            indices,
-            includes,
-            gitignore,
-        })
+        Ok(Matcher { set, sources: regexes, singles, has_dir_group, indices, includes, gitignore })
     }
 
-    /// Igual que `_Backend.match_file()`: devuelve `(include, index)`.
+    /// Same as `_Backend.match_file()`: returns `(include, index)`.
     fn match_file(&self, path: &str) -> (Option<bool>, Option<usize>) {
         self.check(path)
     }
 
-    /// Normaliza y comprueba una lista entera de rutas en una sola llamada.
+    /// Normalizes and checks a whole list of paths.
     ///
-    /// Devuelve `(codes, indices)`: `codes` es un `bytes` con un código por ruta
-    /// (ver CODE_*), e `indices` la lista de índices de patrón (-1 si ninguno)
-    /// si `want_index` es verdadero.
+    /// Returns `(codes, indices)`: `codes` is a `bytes` with one code per path
+    /// (see CODE_*) and `indices` the list of pattern indexes (-1 for none), if
+    /// `want_index` is true.
     #[pyo3(signature = (paths, seps, want_index = false))]
     fn match_batch<'py>(
         &self,
@@ -235,14 +292,10 @@ impl Matcher {
         (PyBytes::new(py, &codes), idx)
     }
 
-    /// Como `match_batch`, pero devuelve directamente la lista de `CheckResult`.
+    /// Like `match_batch`, but returns the list of `CheckResult` directly.
     ///
-    /// Crear los objetos desde Python es lo más caro de `check_files()`: es una
-    /// dataclass congelada y su `__init__` hace tres `object.__setattr__`. Aquí
-    /// se hace lo mismo con la API de C, sin ejecutar bytecode.
-    ///
-    /// Las posiciones que Rust no puede resolver quedan a `None` y su índice se
-    /// devuelve en la segunda lista para que las rellene Python.
+    /// Positions that Rust cannot answer are left as `None`, and listed in the
+    /// second value for Python to fill in.
     fn check_batch<'py>(
         &self,
         py: Python<'py>,
@@ -251,45 +304,16 @@ impl Matcher {
         cls: &Bound<'py, PyType>,
     ) -> PyResult<(Bound<'py, PyList>, Vec<usize>)> {
         let results = self.batch(py, paths, &seps);
-        let names = [
-            intern!(py, "file"),
-            intern!(py, "include"),
-            intern!(py, "index"),
-        ];
-        let none = py.None().into_bound(py);
-        let yes = PyBool::new(py, true).to_owned().into_any();
-        let no = PyBool::new(py, false).to_owned().into_any();
-        let max = self.indices.iter().max().map_or(0, |m| m + 1);
-        let ints: Vec<Bound<'py, PyInt>> = (0..max).map(|i| PyInt::new(py, i)).collect();
+        let factory = ResultFactory::new(py, cls, self);
         let mut pending = Vec::new();
         let mut out: Vec<Bound<'py, PyAny>> = Vec::with_capacity(results.len());
         for (pos, (item, &(code, index))) in paths.iter().zip(&results).enumerate() {
-            let (include, index) = match code {
-                CODE_NONE => (&none, &none),
-                CODE_INCLUDE => (&yes, ints[index as usize].as_any()),
-                CODE_EXCLUDE => (&no, ints[index as usize].as_any()),
-                _ => {
-                    pending.push(pos);
-                    out.push(none.clone());
-                    continue;
-                }
-            };
-            // SAFETY: `cls` es un tipo de Python vivo y tenemos el GIL.
-            // PyType_GenericAlloc devuelve una referencia nueva (o NULL con la
-            // excepción puesta) y PyObject_GenericSetAttr equivale a
-            // `object.__setattr__`, que es lo que usa la propia dataclass.
-            let obj = unsafe {
-                Bound::from_owned_ptr_or_err(py, ffi::PyType_GenericAlloc(cls.as_type_ptr(), 0))?
-            };
-            for (name, value) in names.iter().zip([&item, include, index]) {
-                let rc = unsafe {
-                    ffi::PyObject_GenericSetAttr(obj.as_ptr(), name.as_ptr(), value.as_ptr())
-                };
-                if rc != 0 {
-                    return Err(PyErr::fetch(py));
-                }
+            if code == CODE_FALLBACK {
+                pending.push(pos);
+                out.push(py.None().into_bound(py));
+            } else {
+                out.push(factory.create(&item, code, index)?);
             }
-            out.push(obj);
         }
         Ok((PyList::new(py, out)?, pending))
     }
@@ -299,8 +323,8 @@ impl Matcher {
     }
 }
 
-/// Cambia el umbral a partir del cual `match_batch` usa varios hilos.
-/// Útil para medir; 0 = siempre en paralelo, un número enorme = nunca.
+/// Sets from how many paths a list is split among threads. Useful to measure:
+/// 0 = always, a huge number = never.
 #[pyfunction]
 fn set_parallel_min(n: usize) {
     PARALLEL_MIN.store(n, Ordering::Relaxed);
@@ -311,8 +335,8 @@ fn get_parallel_min() -> usize {
     PARALLEL_MIN.load(Ordering::Relaxed)
 }
 
-/// Traduce una regex generada por pathspec, o `None` si no es una de las formas
-/// conocidas (ver `fast.rs`).
+/// Translates a regex generated by pathspec, or returns `None` if it is not one
+/// of the known forms (see `fast.rs`).
 #[pyfunction]
 fn fast_translate(regex: &str) -> Option<String> {
     fast::translate(regex)
@@ -321,9 +345,12 @@ fn fast_translate(regex: &str) -> Option<String> {
 #[pymodule]
 fn _pathspec_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Matcher>()?;
+    m.add_class::<walk::Walker>()?;
     m.add_function(wrap_pyfunction!(fast_translate, m)?)?;
     m.add_function(wrap_pyfunction!(set_parallel_min, m)?)?;
     m.add_function(wrap_pyfunction!(get_parallel_min, m)?)?;
+    m.add_function(wrap_pyfunction!(walk::set_walk_threads, m)?)?;
+    m.add_function(wrap_pyfunction!(walk::get_walk_threads, m)?)?;
     m.add("CODE_FALLBACK", CODE_FALLBACK)?;
     Ok(())
 }
