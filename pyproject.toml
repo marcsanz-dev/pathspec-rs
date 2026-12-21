@@ -1,0 +1,29 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pathspec-rs"
+version = "0.1.0"
+description = "Rust-accelerated drop-in backend for pathspec (gitignore-style matching)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MPL-2.0"
+license-files = ["LICENSE"]
+keywords = ["gitignore", "pathspec", "glob", "rust"]
+dependencies = ["pathspec>=1.1,<1.2"]
+classifiers = [
+	"Development Status :: 3 - Alpha",
+	"Programming Language :: Rust",
+	"Programming Language :: Python :: Implementation :: CPython",
+]
+
+[project.urls]
+Repository = "https://github.com/marcsanz-dev/pathspec-rs"
+
+[tool.maturin]
+python-source = "python"
+# Tests, benchmarks and tooling are not needed to build from the sdist.
+exclude = ["tests/**", "bench/**", "docker/**", "scripts/**", ".github/**"]
+module-name = "pathspec_rs._pathspec_rs"
+features = ["pyo3/extension-module"]

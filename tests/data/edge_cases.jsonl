@@ -1,0 +1,948 @@
+{"id": "adv-neg-001", "patterns": ["dir/", "!dir/keep.txt"], "path": "dir/keep.txt", "is_dir": false}
+{"id": "adv-neg-002", "patterns": ["dir/*", "!dir/keep.txt"], "path": "dir/keep.txt", "is_dir": false}
+{"id": "adv-neg-003", "patterns": ["dir/*", "!dir/keep.txt"], "path": "dir/other.txt", "is_dir": false}
+{"id": "adv-neg-004", "patterns": ["dir/**", "!dir/keep.txt"], "path": "dir/keep.txt", "is_dir": false}
+{"id": "adv-neg-005", "patterns": ["dir/**", "!dir/sub/keep.txt"], "path": "dir/sub/keep.txt", "is_dir": false}
+{"id": "adv-neg-006", "patterns": ["dir/**", "!dir/**/", "!dir/sub/keep.txt"], "path": "dir/sub/keep.txt", "is_dir": false}
+{"id": "adv-neg-007", "patterns": ["dir", "!dir/keep.txt"], "path": "dir/keep.txt", "is_dir": false}
+{"id": "adv-neg-008", "patterns": ["/*", "!/foo", "/foo/*", "!/foo/bar"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-neg-009", "patterns": ["/*", "!/foo", "/foo/*", "!/foo/bar"], "path": "foo/baz", "is_dir": false}
+{"id": "adv-neg-010", "patterns": ["/*", "!/foo", "/foo/*", "!/foo/bar"], "path": "foo", "is_dir": true}
+{"id": "adv-neg-011", "patterns": ["/*", "!/foo", "/foo/*", "!/foo/bar"], "path": "other/x", "is_dir": false}
+{"id": "adv-neg-012", "patterns": ["/*", "!/foo", "/foo/*", "!/foo/bar"], "path": "foo/bar/deep/file", "is_dir": false}
+{"id": "adv-neg-013", "patterns": ["*", "!*/", "!*.py"], "path": "sub/a.py", "is_dir": false}
+{"id": "adv-neg-014", "patterns": ["*", "!*/", "!*.py"], "path": "sub/a.txt", "is_dir": false}
+{"id": "adv-neg-016", "patterns": ["*", "!*/", "!*.py"], "path": "sub", "is_dir": false}
+{"id": "adv-neg-017", "patterns": ["*", "!*.py"], "path": "sub/a.py", "is_dir": false}
+{"id": "adv-neg-018", "patterns": ["!foo", "foo"], "path": "foo", "is_dir": false}
+{"id": "adv-neg-019", "patterns": ["foo", "!foo", "foo"], "path": "foo", "is_dir": false}
+{"id": "adv-neg-020", "patterns": ["foo", "!foo"], "path": "foo", "is_dir": false}
+{"id": "adv-neg-021", "patterns": ["\\!important"], "path": "!important", "is_dir": false}
+{"id": "adv-neg-022", "patterns": ["!important"], "path": "!important", "is_dir": false}
+{"id": "adv-neg-023", "patterns": ["!"], "path": "x", "is_dir": false}
+{"id": "adv-neg-024", "patterns": ["*.tmp", "!"], "path": "x.tmp", "is_dir": false}
+{"id": "adv-neg-025", "patterns": ["!!foo"], "path": "!foo", "is_dir": false}
+{"id": "adv-neg-026", "patterns": ["*", "!!foo"], "path": "!foo", "is_dir": false}
+{"id": "adv-neg-027", "patterns": ["*", "!!foo"], "path": "foo", "is_dir": false}
+{"id": "adv-neg-028", "patterns": ["a/b/", "!a/b/c"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-neg-029", "patterns": ["a/", "!a/"], "path": "a/x", "is_dir": false}
+{"id": "adv-neg-030", "patterns": ["a/", "!a"], "path": "a/x", "is_dir": false}
+{"id": "adv-neg-031", "patterns": ["a", "!a/"], "path": "a", "is_dir": false}
+{"id": "adv-neg-032", "patterns": ["a", "!a/"], "path": "a", "is_dir": true}
+{"id": "adv-neg-033", "patterns": ["**/node_modules", "!node_modules/keep/**"], "path": "node_modules/keep/x", "is_dir": false}
+{"id": "adv-neg-034", "patterns": ["*.log", "!important/*.log"], "path": "important/a.log", "is_dir": false}
+{"id": "adv-neg-035", "patterns": ["*.log", "!important/*.log"], "path": "important/sub/a.log", "is_dir": false}
+{"id": "adv-neg-036", "patterns": ["build/", "!build/"], "path": "build", "is_dir": true}
+{"id": "adv-neg-037", "patterns": ["foo/*", "!foo/bar/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-neg-038", "patterns": ["foo/*", "!foo/bar/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-neg-039", "patterns": ["foo/*", "!foo/bar/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-neg-040", "patterns": ["/a/*", "!/a/b", "/a/b/*", "!/a/b/c"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-neg-041", "patterns": ["/a/*", "!/a/b", "/a/b/*", "!/a/b/c"], "path": "a/b/d", "is_dir": false}
+{"id": "adv-neg-042", "patterns": ["*", "!a/", "!a/b"], "path": "a/b", "is_dir": false}
+{"id": "adv-neg-043", "patterns": ["*", "!a/", "!a/b"], "path": "a/c", "is_dir": false}
+{"id": "adv-neg-044", "patterns": ["foo", "!foo "], "path": "foo", "is_dir": false}
+{"id": "adv-neg-045", "patterns": [" !foo"], "path": " !foo", "is_dir": false}
+{"id": "adv-neg-046", "patterns": [" !foo"], "path": "foo", "is_dir": false}
+{"id": "adv-neg-047", "patterns": ["a/", "!*.txt"], "path": "a/x.txt", "is_dir": false}
+{"id": "adv-neg-048", "patterns": ["*.txt", "!a/"], "path": "a/x.txt", "is_dir": false}
+{"id": "adv-neg-049", "patterns": ["a/*", "!a/b"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-neg-050", "patterns": ["a/**", "!a/b"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-neg-051", "patterns": ["a/b", "!a/b/c"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-neg-052", "patterns": ["*.d", "!x.d/keep"], "path": "x.d/keep", "is_dir": false}
+{"id": "adv-neg-053", "patterns": ["*", "!.gitignore"], "path": ".gitignore", "is_dir": false}
+{"id": "adv-neg-054", "patterns": ["*", "!.gitignore"], "path": "sub/.gitignore", "is_dir": false}
+{"id": "adv-neg-055", "patterns": ["!/foo", "*"], "path": "foo", "is_dir": false}
+{"id": "adv-neg-056", "patterns": ["foo/", "!foo/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-neg-057", "patterns": ["foo/bar/", "!foo/"], "path": "foo/bar/x", "is_dir": false}
+{"id": "adv-neg-058", "patterns": ["!*", "a"], "path": "a", "is_dir": false}
+{"id": "adv-neg-059", "patterns": ["a", "!*"], "path": "a", "is_dir": false}
+{"id": "adv-neg-060", "patterns": ["*", "!a", "a/b"], "path": "a/b", "is_dir": false}
+{"id": "adv-neg-061", "patterns": ["*", "!a"], "path": "a/b", "is_dir": false}
+{"id": "adv-neg-062", "patterns": ["dir/", "!dir/**"], "path": "dir/x", "is_dir": false}
+{"id": "adv-neg-063", "patterns": ["dir/", "!dir/**"], "path": "dir", "is_dir": true}
+{"id": "adv-neg-064", "patterns": ["dir/**/", "!dir/a/"], "path": "dir/a/b.txt", "is_dir": false}
+{"id": "adv-neg-065", "patterns": ["dir/**/", "!dir/a/"], "path": "dir/b/b.txt", "is_dir": false}
+{"id": "adv-dstar-068", "patterns": ["**/foo"], "path": "a/b/foo", "is_dir": false}
+{"id": "adv-dstar-069", "patterns": ["**/foo"], "path": "afoo", "is_dir": false}
+{"id": "adv-dstar-070", "patterns": ["**/foo"], "path": "a/xfoo", "is_dir": false}
+{"id": "adv-dstar-071", "patterns": ["**/foo"], "path": "foo/x", "is_dir": false}
+{"id": "adv-dstar-073", "patterns": ["**/foo/bar"], "path": "x/foo/bar", "is_dir": false}
+{"id": "adv-dstar-074", "patterns": ["**/foo/bar"], "path": "x/y/foo/bar", "is_dir": false}
+{"id": "adv-dstar-075", "patterns": ["**/foo/bar"], "path": "foo/x/bar", "is_dir": false}
+{"id": "adv-dstar-076", "patterns": ["**/foo/bar"], "path": "foobar", "is_dir": false}
+{"id": "adv-dstar-078", "patterns": ["foo/**"], "path": "foo", "is_dir": false}
+{"id": "adv-dstar-079", "patterns": ["foo/**"], "path": "foo/a", "is_dir": false}
+{"id": "adv-dstar-080", "patterns": ["foo/**"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-dstar-081", "patterns": ["foo/**"], "path": "xfoo/a", "is_dir": false}
+{"id": "adv-dstar-082", "patterns": ["foo/**/"], "path": "foo/a", "is_dir": true}
+{"id": "adv-dstar-083", "patterns": ["foo/**/"], "path": "foo/a", "is_dir": false}
+{"id": "adv-dstar-084", "patterns": ["foo/**/"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-dstar-085", "patterns": ["foo/**/"], "path": "foo", "is_dir": true}
+{"id": "adv-dstar-086", "patterns": ["foo/**/"], "path": "foo/a/b", "is_dir": true}
+{"id": "adv-dstar-090", "patterns": ["a/**/b"], "path": "a/bb", "is_dir": false}
+{"id": "adv-dstar-091", "patterns": ["a/**/b"], "path": "ab", "is_dir": false}
+{"id": "adv-dstar-092", "patterns": ["a/**/b"], "path": "x/a/b", "is_dir": false}
+{"id": "adv-dstar-093", "patterns": ["a/**/b"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-dstar-094", "patterns": ["a/**/b"], "path": "a/x/b/c", "is_dir": false}
+{"id": "adv-dstar-095", "patterns": ["a/**/b"], "path": "a/xb", "is_dir": false}
+{"id": "adv-dstar-096", "patterns": ["a/**b"], "path": "a/xb", "is_dir": false}
+{"id": "adv-dstar-097", "patterns": ["a/**b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-dstar-098", "patterns": ["a/**b"], "path": "a/b", "is_dir": false}
+{"id": "adv-dstar-099", "patterns": ["a/**b"], "path": "a/xxb", "is_dir": false}
+{"id": "adv-dstar-100", "patterns": ["**a"], "path": "a", "is_dir": false}
+{"id": "adv-dstar-101", "patterns": ["**a"], "path": "ba", "is_dir": false}
+{"id": "adv-dstar-102", "patterns": ["**a"], "path": "x/ba", "is_dir": false}
+{"id": "adv-dstar-103", "patterns": ["**a"], "path": "x/a/y", "is_dir": false}
+{"id": "adv-dstar-104", "patterns": ["a**"], "path": "a", "is_dir": false}
+{"id": "adv-dstar-105", "patterns": ["a**"], "path": "ab", "is_dir": false}
+{"id": "adv-dstar-106", "patterns": ["a**"], "path": "x/ab", "is_dir": false}
+{"id": "adv-dstar-107", "patterns": ["a**"], "path": "a/b", "is_dir": false}
+{"id": "adv-dstar-109", "patterns": ["**/"], "path": "x", "is_dir": false}
+{"id": "adv-dstar-110", "patterns": ["/**"], "path": "x", "is_dir": false}
+{"id": "adv-dstar-111", "patterns": ["**/**"], "path": "x", "is_dir": false}
+{"id": "adv-dstar-112", "patterns": ["**/*"], "path": "x", "is_dir": false}
+{"id": "adv-dstar-113", "patterns": ["***"], "path": "x", "is_dir": false}
+{"id": "adv-dstar-114", "patterns": ["**"], "path": "x", "is_dir": true}
+{"id": "adv-dstar-115", "patterns": ["**/"], "path": "x", "is_dir": true}
+{"id": "adv-dstar-116", "patterns": ["/**"], "path": "x", "is_dir": true}
+{"id": "adv-dstar-117", "patterns": ["**/**"], "path": "x", "is_dir": true}
+{"id": "adv-dstar-118", "patterns": ["**/*"], "path": "x", "is_dir": true}
+{"id": "adv-dstar-119", "patterns": ["***"], "path": "x", "is_dir": true}
+{"id": "adv-dstar-120", "patterns": ["**"], "path": "x/y", "is_dir": false}
+{"id": "adv-dstar-121", "patterns": ["**/"], "path": "x/y", "is_dir": false}
+{"id": "adv-dstar-122", "patterns": ["/**"], "path": "x/y", "is_dir": false}
+{"id": "adv-dstar-123", "patterns": ["**/**"], "path": "x/y", "is_dir": false}
+{"id": "adv-dstar-124", "patterns": ["**/*"], "path": "x/y", "is_dir": false}
+{"id": "adv-dstar-125", "patterns": ["***"], "path": "x/y", "is_dir": false}
+{"id": "adv-dstar-126", "patterns": ["**"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dstar-127", "patterns": ["**/"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dstar-128", "patterns": ["/**"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dstar-129", "patterns": ["**/**"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dstar-130", "patterns": ["**/*"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dstar-131", "patterns": ["***"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dstar-132", "patterns": ["a/***/b"], "path": "a/b", "is_dir": false}
+{"id": "adv-dstar-133", "patterns": ["a/**/**/b"], "path": "a/b", "is_dir": false}
+{"id": "adv-dstar-134", "patterns": ["a/**/*/b"], "path": "a/b", "is_dir": false}
+{"id": "adv-dstar-135", "patterns": ["a/***/b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-dstar-136", "patterns": ["a/**/**/b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-dstar-137", "patterns": ["a/**/*/b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-dstar-138", "patterns": ["a/***/b"], "path": "a/x/y/b", "is_dir": false}
+{"id": "adv-dstar-139", "patterns": ["a/**/**/b"], "path": "a/x/y/b", "is_dir": false}
+{"id": "adv-dstar-140", "patterns": ["a/**/*/b"], "path": "a/x/y/b", "is_dir": false}
+{"id": "adv-dstar-141", "patterns": ["foo/**/*.txt"], "path": "foo/a.txt", "is_dir": false}
+{"id": "adv-dstar-142", "patterns": ["foo/**/*.txt"], "path": "foo/x/a.txt", "is_dir": false}
+{"id": "adv-dstar-143", "patterns": ["foo/**/*.txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-dstar-144", "patterns": ["foo/**/*.txt"], "path": "x/foo/a.txt", "is_dir": false}
+{"id": "adv-dstar-145", "patterns": ["**/foo/**"], "path": "foo/a", "is_dir": false}
+{"id": "adv-dstar-146", "patterns": ["**/foo/**"], "path": "x/foo/a", "is_dir": false}
+{"id": "adv-dstar-147", "patterns": ["**/foo/**"], "path": "x/y/foo/a/b", "is_dir": false}
+{"id": "adv-dstar-148", "patterns": ["**/foo/**"], "path": "foo", "is_dir": false}
+{"id": "adv-dstar-149", "patterns": ["**/foo/**"], "path": "afoo/b", "is_dir": false}
+{"id": "adv-dstar-152", "patterns": ["foo**/bar"], "path": "fooX/bar", "is_dir": false}
+{"id": "adv-dstar-154", "patterns": ["foo**/bar"], "path": "x/foo/bar", "is_dir": false}
+{"id": "adv-dstar-155", "patterns": ["foo**"], "path": "foobar", "is_dir": false}
+{"id": "adv-dstar-156", "patterns": ["**foo"], "path": "foobar", "is_dir": false}
+{"id": "adv-dstar-157", "patterns": ["foo**"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-dstar-158", "patterns": ["**foo"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-dstar-159", "patterns": ["foo**"], "path": "x/foo", "is_dir": false}
+{"id": "adv-dstar-160", "patterns": ["**foo"], "path": "x/foo", "is_dir": false}
+{"id": "adv-dstar-161", "patterns": ["**/a/**/b/**"], "path": "a/b/c/d", "is_dir": false}
+{"id": "adv-dstar-162", "patterns": ["**/a/**/b/**"], "path": "a/x/b/y/c", "is_dir": false}
+{"id": "adv-dstar-163", "patterns": ["**/a/**/b/**"], "path": "a/b", "is_dir": false}
+{"id": "adv-dstar-164", "patterns": ["**/a/**/b/**"], "path": "x/a/b/c", "is_dir": false}
+{"id": "adv-dstar-165", "patterns": ["a/**"], "path": "a", "is_dir": true}
+{"id": "adv-dstar-166", "patterns": ["a/**"], "path": "a/", "is_dir": false}
+{"id": "adv-dstar-167", "patterns": ["**/a/b/**/c"], "path": "x/a/b/c", "is_dir": false}
+{"id": "adv-dstar-168", "patterns": ["a/b/**/"], "path": "a/b/c/d.txt", "is_dir": false}
+{"id": "adv-dstar-169", "patterns": ["a/b/**/"], "path": "a/b/d.txt", "is_dir": false}
+{"id": "adv-anchor-170", "patterns": ["/foo"], "path": "foo", "is_dir": false}
+{"id": "adv-anchor-171", "patterns": ["/foo"], "path": "a/foo", "is_dir": false}
+{"id": "adv-anchor-172", "patterns": ["foo/bar"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-anchor-173", "patterns": ["foo/bar"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-anchor-174", "patterns": ["foo/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-anchor-175", "patterns": ["/foo/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-anchor-176", "patterns": ["/foo/"], "path": "foo", "is_dir": true}
+{"id": "adv-anchor-177", "patterns": ["*/foo"], "path": "a/foo", "is_dir": false}
+{"id": "adv-anchor-178", "patterns": ["*/foo"], "path": "a/b/foo", "is_dir": false}
+{"id": "adv-anchor-179", "patterns": ["*/foo"], "path": "foo", "is_dir": false}
+{"id": "adv-anchor-180", "patterns": ["./foo"], "path": "foo", "is_dir": false}
+{"id": "adv-anchor-181", "patterns": ["foo/./bar"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-anchor-182", "patterns": ["foo/../foo"], "path": "foo", "is_dir": false}
+{"id": "adv-anchor-183", "patterns": ["//foo"], "path": "foo", "is_dir": false}
+{"id": "adv-anchor-184", "patterns": ["foo//bar"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-anchor-185", "patterns": ["/"], "path": "x", "is_dir": false}
+{"id": "adv-anchor-186", "patterns": ["/"], "path": "x", "is_dir": true}
+{"id": "adv-anchor-187", "patterns": ["/*"], "path": "x", "is_dir": false}
+{"id": "adv-anchor-188", "patterns": ["/*"], "path": "a/x", "is_dir": false}
+{"id": "adv-anchor-189", "patterns": ["*/"], "path": "x", "is_dir": true}
+{"id": "adv-anchor-190", "patterns": ["*/"], "path": "x/y", "is_dir": false}
+{"id": "adv-anchor-191", "patterns": ["/*/"], "path": "x", "is_dir": true}
+{"id": "adv-anchor-192", "patterns": ["/*/"], "path": "a/x", "is_dir": true}
+{"id": "adv-anchor-195", "patterns": ["frotz/"], "path": "a/frotz", "is_dir": true}
+{"id": "adv-anchor-196", "patterns": ["frotz/"], "path": "a/frotz", "is_dir": false}
+{"id": "adv-anchor-198", "patterns": ["a/b/"], "path": "x/a/b", "is_dir": true}
+{"id": "adv-anchor-199", "patterns": ["**/a/b/"], "path": "x/a/b", "is_dir": true}
+{"id": "adv-anchor-200", "patterns": ["/a/b"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-anchor-201", "patterns": ["a/"], "path": "a/b/c/d", "is_dir": false}
+{"id": "adv-anchor-202", "patterns": ["b/"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-anchor-203", "patterns": ["*/b/"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-anchor-204", "patterns": ["*/b/"], "path": "x/a/b/c", "is_dir": false}
+{"id": "adv-anchor-205", "patterns": ["/*.c"], "path": "a/b.c", "is_dir": false}
+{"id": "adv-anchor-206", "patterns": ["*.c"], "path": "a/b.c", "is_dir": false}
+{"id": "adv-anchor-207", "patterns": ["a/*.c"], "path": "a/b/c.c", "is_dir": false}
+{"id": "adv-anchor-208", "patterns": ["hello.*"], "path": "x/hello.c", "is_dir": false}
+{"id": "adv-anchor-209", "patterns": ["hello.*"], "path": "hello.", "is_dir": false}
+{"id": "adv-anchor-210", "patterns": ["foo/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-anchor-211", "patterns": ["/foo/bar/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-starstar-212", "patterns": ["foo/*"], "path": "foo", "is_dir": true}
+{"id": "adv-starstar-213", "patterns": ["foo/*"], "path": "foo/a", "is_dir": false}
+{"id": "adv-starstar-214", "patterns": ["foo/*"], "path": "foo/a", "is_dir": true}
+{"id": "adv-starstar-215", "patterns": ["foo/*"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-starstar-216", "patterns": ["foo/*"], "path": "foo/a/b/c", "is_dir": false}
+{"id": "adv-starstar-219", "patterns": ["foo/**"], "path": "foo/a", "is_dir": true}
+{"id": "adv-starstar-221", "patterns": ["foo/**"], "path": "foo/a/b/c", "is_dir": false}
+{"id": "adv-starstar-222", "patterns": ["foo/*/"], "path": "foo", "is_dir": true}
+{"id": "adv-starstar-223", "patterns": ["foo/*/"], "path": "foo/a", "is_dir": false}
+{"id": "adv-starstar-224", "patterns": ["foo/*/"], "path": "foo/a", "is_dir": true}
+{"id": "adv-starstar-225", "patterns": ["foo/*/"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-starstar-226", "patterns": ["foo/*/"], "path": "foo/a/b/c", "is_dir": false}
+{"id": "adv-starstar-231", "patterns": ["foo/**/"], "path": "foo/a/b/c", "is_dir": false}
+{"id": "adv-starstar-232", "patterns": ["foo/*/*"], "path": "foo", "is_dir": true}
+{"id": "adv-starstar-233", "patterns": ["foo/*/*"], "path": "foo/a", "is_dir": false}
+{"id": "adv-starstar-234", "patterns": ["foo/*/*"], "path": "foo/a", "is_dir": true}
+{"id": "adv-starstar-235", "patterns": ["foo/*/*"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-starstar-236", "patterns": ["foo/*/*"], "path": "foo/a/b/c", "is_dir": false}
+{"id": "adv-starstar-237", "patterns": ["foo/**/*"], "path": "foo", "is_dir": true}
+{"id": "adv-starstar-238", "patterns": ["foo/**/*"], "path": "foo/a", "is_dir": false}
+{"id": "adv-starstar-239", "patterns": ["foo/**/*"], "path": "foo/a", "is_dir": true}
+{"id": "adv-starstar-240", "patterns": ["foo/**/*"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-starstar-241", "patterns": ["foo/**/*"], "path": "foo/a/b/c", "is_dir": false}
+{"id": "adv-starstar-242", "patterns": ["foo/*", "!foo/a/b"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-starstar-243", "patterns": ["foo/**", "!foo/a/b"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-starstar-244", "patterns": ["foo/**", "!foo/**/", "!foo/a/b"], "path": "foo/a/b", "is_dir": false}
+{"id": "adv-class-245", "patterns": ["[abc].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-246", "patterns": ["[abc].txt"], "path": "d.txt", "is_dir": false}
+{"id": "adv-class-247", "patterns": ["[abc].txt"], "path": "ab.txt", "is_dir": false}
+{"id": "adv-class-250", "patterns": ["[!a].txt"], "path": "!.txt", "is_dir": false}
+{"id": "adv-class-251", "patterns": ["[^a].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-252", "patterns": ["[^a].txt"], "path": "b.txt", "is_dir": false}
+{"id": "adv-class-253", "patterns": ["[^a].txt"], "path": "^.txt", "is_dir": false}
+{"id": "adv-class-254", "patterns": ["[a-z].txt"], "path": "A.txt", "is_dir": false}
+{"id": "adv-class-255", "patterns": ["[a-z].txt"], "path": "m.txt", "is_dir": false}
+{"id": "adv-class-256", "patterns": ["[a-z].txt"], "path": "-.txt", "is_dir": false}
+{"id": "adv-class-257", "patterns": ["[]].txt"], "path": "].txt", "is_dir": false}
+{"id": "adv-class-258", "patterns": ["[]].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-259", "patterns": ["[a-].txt"], "path": "-.txt", "is_dir": false}
+{"id": "adv-class-260", "patterns": ["[a-].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-261", "patterns": ["[a-].txt"], "path": "b.txt", "is_dir": false}
+{"id": "adv-class-262", "patterns": ["[!]].txt"], "path": "].txt", "is_dir": false}
+{"id": "adv-class-263", "patterns": ["[!]].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-264", "patterns": ["[]a].txt"], "path": "].txt", "is_dir": false}
+{"id": "adv-class-265", "patterns": ["[]a].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-266", "patterns": ["[]a].txt"], "path": "b.txt", "is_dir": false}
+{"id": "adv-class-267", "patterns": ["[\\]].txt"], "path": "].txt", "is_dir": false}
+{"id": "adv-class-268", "patterns": ["[\\]].txt"], "path": "\\.txt", "is_dir": false}
+{"id": "adv-class-269", "patterns": ["[z-a].txt"], "path": "m.txt", "is_dir": false}
+{"id": "adv-class-270", "patterns": ["[z-a].txt"], "path": "z.txt", "is_dir": false}
+{"id": "adv-class-271", "patterns": ["[z-a].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-272", "patterns": ["[a-a].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-273", "patterns": ["[a-a].txt"], "path": "b.txt", "is_dir": false}
+{"id": "adv-class-274", "patterns": ["[[:alpha:]].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-275", "patterns": ["[[:alpha:]].txt"], "path": "1.txt", "is_dir": false}
+{"id": "adv-class-276", "patterns": ["[[:alpha:]].txt"], "path": "\u00e9.txt", "is_dir": false}
+{"id": "adv-class-277", "patterns": ["[[:digit:]]*"], "path": "1abc", "is_dir": false}
+{"id": "adv-class-278", "patterns": ["[[:digit:]]*"], "path": "abc", "is_dir": false}
+{"id": "adv-class-279", "patterns": ["[[:space:]]x"], "path": " x", "is_dir": false}
+{"id": "adv-class-280", "patterns": ["[[:space:]]x"], "path": "\tx", "is_dir": false}
+{"id": "adv-class-281", "patterns": ["[[:space:]]x"], "path": "xx", "is_dir": false}
+{"id": "adv-class-282", "patterns": ["[[:upper:]]*"], "path": "Abc", "is_dir": false}
+{"id": "adv-class-283", "patterns": ["[[:upper:]]*"], "path": "abc", "is_dir": false}
+{"id": "adv-class-284", "patterns": ["[[:punct:]].txt"], "path": "!.txt", "is_dir": false}
+{"id": "adv-class-285", "patterns": ["[[:punct:]].txt"], "path": "_.txt", "is_dir": false}
+{"id": "adv-class-286", "patterns": ["[[:punct:]].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-287", "patterns": ["[[:alnum:]_]x"], "path": "_x", "is_dir": false}
+{"id": "adv-class-288", "patterns": ["[[:alnum:]_]x"], "path": "9x", "is_dir": false}
+{"id": "adv-class-289", "patterns": ["[[:alnum:]_]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-290", "patterns": ["[[:bogus:]]x"], "path": "bx", "is_dir": false}
+{"id": "adv-class-291", "patterns": ["[[:bogus:]]x"], "path": "[x", "is_dir": false}
+{"id": "adv-class-292", "patterns": ["[[:bogus:]]x"], "path": ":x", "is_dir": false}
+{"id": "adv-class-293", "patterns": ["[[:alpha:]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-294", "patterns": ["[[:alpha:]x"], "path": "[x", "is_dir": false}
+{"id": "adv-class-295", "patterns": ["[a-z"], "path": "[a-z", "is_dir": false}
+{"id": "adv-class-296", "patterns": ["[a-z"], "path": "a", "is_dir": false}
+{"id": "adv-class-297", "patterns": ["[a-z"], "path": "b", "is_dir": false}
+{"id": "adv-class-298", "patterns": ["[]"], "path": "[]", "is_dir": false}
+{"id": "adv-class-299", "patterns": ["[]"], "path": "a", "is_dir": false}
+{"id": "adv-class-300", "patterns": ["[!]"], "path": "[!]", "is_dir": false}
+{"id": "adv-class-302", "patterns": ["a[]b"], "path": "a[]b", "is_dir": false}
+{"id": "adv-class-303", "patterns": ["a[]b"], "path": "ab", "is_dir": false}
+{"id": "adv-class-304", "patterns": ["[\\-a]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-305", "patterns": ["[\\-a]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-306", "patterns": ["[\\-a]x"], "path": "\\x", "is_dir": false}
+{"id": "adv-class-307", "patterns": ["a[/]b"], "path": "a/b", "is_dir": false}
+{"id": "adv-class-308", "patterns": ["a[/]b"], "path": "x/a/b", "is_dir": false}
+{"id": "adv-class-309", "patterns": ["a[/]b"], "path": "a[/]b", "is_dir": false}
+{"id": "adv-class-310", "patterns": ["*[/]*"], "path": "a/b", "is_dir": false}
+{"id": "adv-class-311", "patterns": ["*[/]*"], "path": "ab", "is_dir": false}
+{"id": "adv-class-312", "patterns": ["[*]"], "path": "*", "is_dir": false}
+{"id": "adv-class-313", "patterns": ["[*]"], "path": "a", "is_dir": false}
+{"id": "adv-class-314", "patterns": ["[?]"], "path": "?", "is_dir": false}
+{"id": "adv-class-315", "patterns": ["[?]"], "path": "a", "is_dir": false}
+{"id": "adv-class-316", "patterns": ["[**]x"], "path": "*x", "is_dir": false}
+{"id": "adv-class-317", "patterns": ["[**]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-318", "patterns": ["[!a-z]x"], "path": "Ax", "is_dir": false}
+{"id": "adv-class-319", "patterns": ["[!a-z]x"], "path": "bx", "is_dir": false}
+{"id": "adv-class-320", "patterns": ["[!a-z]x"], "path": "1x", "is_dir": false}
+{"id": "adv-class-321", "patterns": ["[\\!a]x"], "path": "!x", "is_dir": false}
+{"id": "adv-class-322", "patterns": ["[\\!a]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-323", "patterns": ["[\\!a]x"], "path": "\\x", "is_dir": false}
+{"id": "adv-class-324", "patterns": ["[a\\]]x"], "path": "]x", "is_dir": false}
+{"id": "adv-class-325", "patterns": ["[a\\]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-326", "patterns": ["[a\\]]x"], "path": "\\x", "is_dir": false}
+{"id": "adv-class-327", "patterns": ["[[]x"], "path": "[x", "is_dir": false}
+{"id": "adv-class-328", "patterns": ["[\\[]x"], "path": "[x", "is_dir": false}
+{"id": "adv-class-329", "patterns": ["[\u03b1-\u03c9].txt"], "path": "\u03b2.txt", "is_dir": false}
+{"id": "adv-class-330", "patterns": ["[\u03b1-\u03c9].txt"], "path": "a.txt", "is_dir": false}
+{"id": "adv-class-331", "patterns": ["[\u00e9].txt"], "path": "\u00e9.txt", "is_dir": false}
+{"id": "adv-class-332", "patterns": ["[\u00e9].txt"], "path": "e.txt", "is_dir": false}
+{"id": "adv-class-333", "patterns": ["[\u00e9\u00e8]x"], "path": "\u00e8x", "is_dir": false}
+{"id": "adv-class-334", "patterns": ["[\u00e9\u00e8]x"], "path": "\u00e9x", "is_dir": false}
+{"id": "adv-class-335", "patterns": ["[^\u00e9]x"], "path": "\u00e9x", "is_dir": false}
+{"id": "adv-class-336", "patterns": ["[^\u00e9]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-337", "patterns": ["[[:lower:]]"], "path": "a", "is_dir": false}
+{"id": "adv-class-338", "patterns": ["[[:lower:]]"], "path": "A", "is_dir": false}
+{"id": "adv-class-339", "patterns": ["[[:xdigit:]]x"], "path": "fx", "is_dir": false}
+{"id": "adv-class-340", "patterns": ["[[:xdigit:]]x"], "path": "gx", "is_dir": false}
+{"id": "adv-class-341", "patterns": ["[[:xdigit:]]x"], "path": "Fx", "is_dir": false}
+{"id": "adv-class-342", "patterns": ["[[:blank:]]x"], "path": " x", "is_dir": false}
+{"id": "adv-class-343", "patterns": ["[[:blank:]]x"], "path": "\tx", "is_dir": false}
+{"id": "adv-class-344", "patterns": ["[[:cntrl:]]x"], "path": "\u0001x", "is_dir": false}
+{"id": "adv-class-345", "patterns": ["[[:cntrl:]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-346", "patterns": ["[[:print:]]x"], "path": " x", "is_dir": false}
+{"id": "adv-class-347", "patterns": ["[[:print:]]x"], "path": "\u0001x", "is_dir": false}
+{"id": "adv-class-348", "patterns": ["[[:graph:]]x"], "path": " x", "is_dir": false}
+{"id": "adv-class-349", "patterns": ["[[:graph:]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-350", "patterns": ["[[:alpha:][:digit:]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-351", "patterns": ["[[:alpha:][:digit:]]x"], "path": "1x", "is_dir": false}
+{"id": "adv-class-352", "patterns": ["[[:alpha:][:digit:]]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-353", "patterns": ["[[=a=]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-354", "patterns": ["[[=a=]]x"], "path": "=x", "is_dir": false}
+{"id": "adv-class-355", "patterns": ["[[.a.]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-356", "patterns": ["[[.a.]]x"], "path": ".x", "is_dir": false}
+{"id": "adv-class-357", "patterns": ["[-]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-358", "patterns": ["[!-]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-359", "patterns": ["[!-]x"], "path": "ax", "is_dir": false}
+{"id": "adv-class-360", "patterns": ["[--0]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-361", "patterns": ["[--0]x"], "path": ".x", "is_dir": false}
+{"id": "adv-class-363", "patterns": ["[--0]x"], "path": "0x", "is_dir": false}
+{"id": "adv-class-364", "patterns": ["[ab"], "path": "[ab", "is_dir": false}
+{"id": "adv-class-365", "patterns": ["[ab"], "path": "a", "is_dir": false}
+{"id": "adv-class-366", "patterns": ["[a-b-c]x"], "path": "-x", "is_dir": false}
+{"id": "adv-class-367", "patterns": ["[a-b-c]x"], "path": "bx", "is_dir": false}
+{"id": "adv-class-368", "patterns": ["[a-b-c]x"], "path": "cx", "is_dir": false}
+{"id": "adv-escape-371", "patterns": [" #foo"], "path": " #foo", "is_dir": false}
+{"id": "adv-escape-372", "patterns": ["\\!foo"], "path": "!foo", "is_dir": false}
+{"id": "adv-escape-374", "patterns": ["\\*"], "path": "a", "is_dir": false}
+{"id": "adv-escape-376", "patterns": ["\\?"], "path": "a", "is_dir": false}
+{"id": "adv-escape-378", "patterns": ["\\[abc]"], "path": "[abc]", "is_dir": false}
+{"id": "adv-escape-379", "patterns": ["\\[abc]"], "path": "a", "is_dir": false}
+{"id": "adv-escape-382", "patterns": ["foo\\"], "path": "foo", "is_dir": false}
+{"id": "adv-escape-383", "patterns": ["foo\\"], "path": "foo\\", "is_dir": false}
+{"id": "adv-escape-385", "patterns": ["\\\\"], "path": "\\", "is_dir": false}
+{"id": "adv-escape-386", "patterns": ["a\\/b"], "path": "a/b", "is_dir": false}
+{"id": "adv-escape-387", "patterns": ["\\ "], "path": " ", "is_dir": false}
+{"id": "adv-escape-388", "patterns": ["  "], "path": " ", "is_dir": false}
+{"id": "adv-escape-389", "patterns": ["  "], "path": "x", "is_dir": false}
+{"id": "adv-escape-390", "patterns": ["\\   "], "path": " ", "is_dir": false}
+{"id": "adv-escape-391", "patterns": ["\\ \\ "], "path": "  ", "is_dir": false}
+{"id": "adv-escape-392", "patterns": ["foo \\ "], "path": "foo  ", "is_dir": false}
+{"id": "adv-escape-393", "patterns": ["foo\\  "], "path": "foo ", "is_dir": false}
+{"id": "adv-escape-394", "patterns": ["foo\\  "], "path": "foo", "is_dir": false}
+{"id": "adv-escape-395", "patterns": ["foo\t"], "path": "foo", "is_dir": false}
+{"id": "adv-escape-396", "patterns": ["foo\t"], "path": "foo\t", "is_dir": false}
+{"id": "adv-escape-397", "patterns": ["foo \t"], "path": "foo \t", "is_dir": false}
+{"id": "adv-escape-398", "patterns": [" foo"], "path": " foo", "is_dir": false}
+{"id": "adv-escape-399", "patterns": [" foo"], "path": "foo", "is_dir": false}
+{"id": "adv-escape-400", "patterns": ["foo\\\\ "], "path": "foo\\", "is_dir": false}
+{"id": "adv-escape-401", "patterns": ["foo\\\\\\ "], "path": "foo\\ ", "is_dir": false}
+{"id": "adv-escape-402", "patterns": ["\\f\\o\\o"], "path": "foo", "is_dir": false}
+{"id": "adv-escape-403", "patterns": ["f\\*o"], "path": "f*o", "is_dir": false}
+{"id": "adv-escape-404", "patterns": ["f\\*o"], "path": "fxo", "is_dir": false}
+{"id": "adv-escape-405", "patterns": ["*\\"], "path": "a\\", "is_dir": false}
+{"id": "adv-escape-406", "patterns": ["*\\"], "path": "a", "is_dir": false}
+{"id": "adv-escape-407", "patterns": ["\\"], "path": "\\", "is_dir": false}
+{"id": "adv-escape-408", "patterns": ["\\"], "path": "x", "is_dir": false}
+{"id": "adv-escape-409", "patterns": ["a\\b"], "path": "ab", "is_dir": false}
+{"id": "adv-escape-410", "patterns": ["a\\b"], "path": "a\\b", "is_dir": false}
+{"id": "adv-escape-411", "patterns": ["\\\\*"], "path": "\\x", "is_dir": false}
+{"id": "adv-escape-412", "patterns": ["\\/foo"], "path": "foo", "is_dir": false}
+{"id": "adv-escape-413", "patterns": ["\\/foo"], "path": "a/foo", "is_dir": false}
+{"id": "adv-escape-414", "patterns": ["foo\\/"], "path": "foo", "is_dir": false}
+{"id": "adv-escape-415", "patterns": ["\\."], "path": ".", "is_dir": false}
+{"id": "adv-escape-416", "patterns": ["\\.foo"], "path": ".foo", "is_dir": false}
+{"id": "adv-escape-417", "patterns": ["\\\\#foo"], "path": "\\#foo", "is_dir": false}
+{"id": "adv-escape-418", "patterns": ["\\-"], "path": "-", "is_dir": false}
+{"id": "adv-escape-419", "patterns": ["foo \\"], "path": "foo ", "is_dir": false}
+{"id": "adv-escape-420", "patterns": ["foo \\"], "path": "foo \\", "is_dir": false}
+{"id": "adv-escape-421", "patterns": ["\\ foo"], "path": " foo", "is_dir": false}
+{"id": "adv-escape-422", "patterns": ["\\!"], "path": "!", "is_dir": false}
+{"id": "adv-escape-423", "patterns": ["!\\!"], "path": "!", "is_dir": false}
+{"id": "adv-escape-424", "patterns": ["\\#"], "path": "#", "is_dir": false}
+{"id": "adv-escape-425", "patterns": ["#"], "path": "#", "is_dir": false}
+{"id": "adv-escape-426", "patterns": ["*", "!\\#foo"], "path": "#foo", "is_dir": false}
+{"id": "adv-escape-427", "patterns": ["foo", "\\!foo"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-428", "patterns": ["foo\r"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-429", "patterns": ["foo\r"], "path": "foo\r", "is_dir": false}
+{"id": "adv-crlf-430", "patterns": ["foo \r"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-431", "patterns": ["foo\\ \r"], "path": "foo ", "is_dir": false}
+{"id": "adv-crlf-432", "patterns": ["foo\\\r"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-433", "patterns": ["foo\r\r"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-434", "patterns": ["foo\r\r"], "path": "foo\r", "is_dir": false}
+{"id": "adv-crlf-435", "patterns": ["#c\r", "foo\r"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-436", "patterns": ["foo/\r"], "path": "foo", "is_dir": true}
+{"id": "adv-crlf-437", "patterns": ["*\r", "!foo\r"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-438", "patterns": ["\r", "foo"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-439", "patterns": ["foo\r "], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-440", "patterns": ["foo\r "], "path": "foo\r", "is_dir": false}
+{"id": "adv-crlf-441", "patterns": ["\rfoo"], "path": "foo", "is_dir": false}
+{"id": "adv-crlf-442", "patterns": ["\rfoo"], "path": "\rfoo", "is_dir": false}
+{"id": "adv-crlf-443", "patterns": ["f\ro"], "path": "f\ro", "is_dir": false}
+{"id": "adv-crlf-444", "patterns": ["*.txt\r"], "path": "a.txt", "is_dir": false}
+{"id": "adv-crlf-445", "patterns": ["a?b"], "path": "a\rb", "is_dir": false}
+{"id": "adv-crlf-446", "patterns": ["foo/\r"], "path": "foo", "is_dir": false}
+{"id": "adv-bom-447", "patterns": ["\ufefffoo"], "path": "foo", "is_dir": false}
+{"id": "adv-bom-448", "patterns": ["bar", "\ufefffoo"], "path": "foo", "is_dir": false}
+{"id": "adv-bom-449", "patterns": ["bar", "\ufefffoo"], "path": "\ufefffoo", "is_dir": false}
+{"id": "adv-bom-450", "patterns": ["\ufeff#comment"], "path": "#comment", "is_dir": false}
+{"id": "adv-bom-451", "patterns": ["\ufeff#comment"], "path": "\ufeff#comment", "is_dir": false}
+{"id": "adv-bom-452", "patterns": ["\ufeff\ufefffoo"], "path": "foo", "is_dir": false}
+{"id": "adv-bom-453", "patterns": ["\ufeff\ufefffoo"], "path": "\ufefffoo", "is_dir": false}
+{"id": "adv-bom-454", "patterns": ["\ufeff!foo"], "path": "!foo", "is_dir": false}
+{"id": "adv-bom-455", "patterns": ["*", "\ufeff!foo"], "path": "foo", "is_dir": false}
+{"id": "adv-bom-457", "patterns": ["\ufeff  "], "path": "a", "is_dir": false}
+{"id": "adv-bom-458", "patterns": ["\ufeff/foo"], "path": "foo", "is_dir": false}
+{"id": "adv-bom-459", "patterns": ["\ufeff\\#x"], "path": "#x", "is_dir": false}
+{"id": "adv-lines-460", "patterns": ["nomatch0", "nomatch1", "nomatch2", "nomatch3", "nomatch4", "nomatch5", "nomatch6", "nomatch7", "nomatch8", "nomatch9", "nomatch10", "nomatch11", "nomatch12", "nomatch13", "nomatch14", "nomatch15", "nomatch16", "nomatch17", "nomatch18", "nomatch19", "nomatch20", "nomatch21", "nomatch22", "nomatch23", "nomatch24", "nomatch25", "nomatch26", "nomatch27", "nomatch28", "nomatch29", "nomatch30", "nomatch31", "nomatch32", "nomatch33", "nomatch34", "nomatch35", "nomatch36", "nomatch37", "nomatch38", "nomatch39", "nomatch40", "nomatch41", "nomatch42", "nomatch43", "nomatch44", "nomatch45", "nomatch46", "nomatch47", "nomatch48", "nomatch49", "nomatch50", "nomatch51", "nomatch52", "nomatch53", "nomatch54", "nomatch55", "nomatch56", "nomatch57", "nomatch58", "nomatch59", "nomatch60", "nomatch61", "nomatch62", "nomatch63", "nomatch64", "nomatch65", "nomatch66", "nomatch67", "nomatch68", "nomatch69", "nomatch70", "nomatch71", "nomatch72", "nomatch73", "nomatch74", "nomatch75", "nomatch76", "nomatch77", "nomatch78", "nomatch79", "nomatch80", "nomatch81", "nomatch82", "nomatch83", "nomatch84", "nomatch85", "nomatch86", "nomatch87", "nomatch88", "nomatch89", "nomatch90", "nomatch91", "nomatch92", "nomatch93", "nomatch94", "nomatch95", "nomatch96", "nomatch97", "nomatch98", "nomatch99", "nomatch100", "nomatch101", "nomatch102", "nomatch103", "nomatch104", "nomatch105", "nomatch106", "nomatch107", "nomatch108", "nomatch109", "nomatch110", "nomatch111", "nomatch112", "nomatch113", "nomatch114", "nomatch115", "nomatch116", "nomatch117", "nomatch118", "nomatch119", "nomatch120", "nomatch121", "nomatch122", "nomatch123", "nomatch124", "nomatch125", "nomatch126", "nomatch127", "nomatch128", "nomatch129", "nomatch130", "nomatch131", "nomatch132", "nomatch133", "nomatch134", "nomatch135", "nomatch136", "nomatch137", "nomatch138", "nomatch139", "nomatch140", "nomatch141", "nomatch142", "nomatch143", "nomatch144", "nomatch145", "nomatch146", "nomatch147", "nomatch148", "nomatch149", "nomatch150", "nomatch151", "nomatch152", "nomatch153", "nomatch154", "nomatch155", "nomatch156", "nomatch157", "nomatch158", "nomatch159", "nomatch160", "nomatch161", "nomatch162", "nomatch163", "nomatch164", "nomatch165", "nomatch166", "nomatch167", "nomatch168", "nomatch169", "nomatch170", "nomatch171", "nomatch172", "nomatch173", "nomatch174", "nomatch175", "nomatch176", "nomatch177", "nomatch178", "nomatch179", "nomatch180", "nomatch181", "nomatch182", "nomatch183", "nomatch184", "nomatch185", "nomatch186", "nomatch187", "nomatch188", "nomatch189", "nomatch190", "nomatch191", "nomatch192", "nomatch193", "nomatch194", "nomatch195", "nomatch196", "nomatch197", "nomatch198", "nomatch199", "nomatch200", "nomatch201", "nomatch202", "nomatch203", "nomatch204", "nomatch205", "nomatch206", "nomatch207", "nomatch208", "nomatch209", "nomatch210", "nomatch211", "nomatch212", "nomatch213", "nomatch214", "nomatch215", "nomatch216", "nomatch217", "nomatch218", "nomatch219", "nomatch220", "nomatch221", "nomatch222", "nomatch223", "nomatch224", "nomatch225", "nomatch226", "nomatch227", "nomatch228", "nomatch229", "nomatch230", "nomatch231", "nomatch232", "nomatch233", "nomatch234", "nomatch235", "nomatch236", "nomatch237", "nomatch238", "nomatch239", "nomatch240", "nomatch241", "nomatch242", "nomatch243", "nomatch244", "nomatch245", "nomatch246", "nomatch247", "nomatch248", "nomatch249", "nomatch250", "nomatch251", "nomatch252", "nomatch253", "nomatch254", "nomatch255", "nomatch256", "nomatch257", "nomatch258", "nomatch259", "nomatch260", "nomatch261", "nomatch262", "nomatch263", "nomatch264", "nomatch265", "nomatch266", "nomatch267", "nomatch268", "nomatch269", "nomatch270", "nomatch271", "nomatch272", "nomatch273", "nomatch274", "nomatch275", "nomatch276", "nomatch277", "nomatch278", "nomatch279", "nomatch280", "nomatch281", "nomatch282", "nomatch283", "nomatch284", "nomatch285", "nomatch286", "nomatch287", "nomatch288", "nomatch289", "nomatch290", "nomatch291", "nomatch292", "nomatch293", "nomatch294", "nomatch295", "nomatch296", "nomatch297", "nomatch298", "nomatch299", "nomatch300", "nomatch301", "nomatch302", "nomatch303", "nomatch304", "nomatch305", "nomatch306", "nomatch307", "nomatch308", "nomatch309", "nomatch310", "nomatch311", "nomatch312", "nomatch313", "nomatch314", "nomatch315", "nomatch316", "nomatch317", "nomatch318", "nomatch319", "nomatch320", "nomatch321", "nomatch322", "nomatch323", "nomatch324", "nomatch325", "nomatch326", "nomatch327", "nomatch328", "nomatch329", "nomatch330", "nomatch331", "nomatch332", "nomatch333", "nomatch334", "nomatch335", "nomatch336", "nomatch337", "nomatch338", "nomatch339", "nomatch340", "nomatch341", "nomatch342", "nomatch343", "nomatch344", "nomatch345", "nomatch346", "nomatch347", "nomatch348", "nomatch349", "nomatch350", "nomatch351", "nomatch352", "nomatch353", "nomatch354", "nomatch355", "nomatch356", "nomatch357", "nomatch358", "nomatch359", "nomatch360", "nomatch361", "nomatch362", "nomatch363", "nomatch364", "nomatch365", "nomatch366", "nomatch367", "nomatch368", "nomatch369", "nomatch370", "nomatch371", "nomatch372", "nomatch373", "nomatch374", "nomatch375", "nomatch376", "nomatch377", "nomatch378", "nomatch379", "nomatch380", "nomatch381", "nomatch382", "nomatch383", "nomatch384", "nomatch385", "nomatch386", "nomatch387", "nomatch388", "nomatch389", "nomatch390", "nomatch391", "nomatch392", "nomatch393", "nomatch394", "nomatch395", "nomatch396", "nomatch397", "nomatch398", "nomatch399", "nomatch400", "nomatch401", "nomatch402", "nomatch403", "nomatch404", "nomatch405", "nomatch406", "nomatch407", "nomatch408", "nomatch409", "nomatch410", "nomatch411", "nomatch412", "nomatch413", "nomatch414", "nomatch415", "nomatch416", "nomatch417", "nomatch418", "nomatch419", "nomatch420", "nomatch421", "nomatch422", "nomatch423", "nomatch424", "nomatch425", "nomatch426", "nomatch427", "nomatch428", "nomatch429", "nomatch430", "nomatch431", "nomatch432", "nomatch433", "nomatch434", "nomatch435", "nomatch436", "nomatch437", "nomatch438", "nomatch439", "nomatch440", "nomatch441", "nomatch442", "nomatch443", "nomatch444", "nomatch445", "nomatch446", "nomatch447", "nomatch448", "nomatch449", "nomatch450", "nomatch451", "nomatch452", "nomatch453", "nomatch454", "nomatch455", "nomatch456", "nomatch457", "nomatch458", "nomatch459", "nomatch460", "nomatch461", "nomatch462", "nomatch463", "nomatch464", "nomatch465", "nomatch466", "nomatch467", "nomatch468", "nomatch469", "nomatch470", "nomatch471", "nomatch472", "nomatch473", "nomatch474", "nomatch475", "nomatch476", "nomatch477", "nomatch478", "nomatch479", "nomatch480", "nomatch481", "nomatch482", "nomatch483", "nomatch484", "nomatch485", "nomatch486", "nomatch487", "nomatch488", "nomatch489", "nomatch490", "nomatch491", "nomatch492", "nomatch493", "nomatch494", "nomatch495", "nomatch496", "nomatch497", "nomatch498", "nomatch499", "nomatch500", "nomatch501", "nomatch502", "nomatch503", "nomatch504", "nomatch505", "nomatch506", "nomatch507", "nomatch508", "nomatch509", "nomatch510", "nomatch511", "nomatch512", "nomatch513", "nomatch514", "nomatch515", "nomatch516", "nomatch517", "nomatch518", "nomatch519", "nomatch520", "nomatch521", "nomatch522", "nomatch523", "nomatch524", "nomatch525", "nomatch526", "nomatch527", "nomatch528", "nomatch529", "nomatch530", "nomatch531", "nomatch532", "nomatch533", "nomatch534", "nomatch535", "nomatch536", "nomatch537", "nomatch538", "nomatch539", "nomatch540", "nomatch541", "nomatch542", "nomatch543", "nomatch544", "nomatch545", "nomatch546", "nomatch547", "nomatch548", "nomatch549", "nomatch550", "nomatch551", "nomatch552", "nomatch553", "nomatch554", "nomatch555", "nomatch556", "nomatch557", "nomatch558", "nomatch559", "nomatch560", "nomatch561", "nomatch562", "nomatch563", "nomatch564", "nomatch565", "nomatch566", "nomatch567", "nomatch568", "nomatch569", "nomatch570", "nomatch571", "nomatch572", "nomatch573", "nomatch574", "nomatch575", "nomatch576", "nomatch577", "nomatch578", "nomatch579", "nomatch580", "nomatch581", "nomatch582", "nomatch583", "nomatch584", "nomatch585", "nomatch586", "nomatch587", "nomatch588", "nomatch589", "nomatch590", "nomatch591", "nomatch592", "nomatch593", "nomatch594", "nomatch595", "nomatch596", "nomatch597", "nomatch598", "nomatch599", "nomatch600", "nomatch601", "nomatch602", "nomatch603", "nomatch604", "nomatch605", "nomatch606", "nomatch607", "nomatch608", "nomatch609", "nomatch610", "nomatch611", "nomatch612", "nomatch613", "nomatch614", "nomatch615", "nomatch616", "nomatch617", "nomatch618", "nomatch619", "nomatch620", "nomatch621", "nomatch622", "nomatch623", "nomatch624", "nomatch625", "nomatch626", "nomatch627", "nomatch628", "nomatch629", "nomatch630", "nomatch631", "nomatch632", "nomatch633", "nomatch634", "nomatch635", "nomatch636", "nomatch637", "nomatch638", "nomatch639", "nomatch640", "nomatch641", "nomatch642", "nomatch643", "nomatch644", "nomatch645", "nomatch646", "nomatch647", "nomatch648", "nomatch649", "nomatch650", "nomatch651", "nomatch652", "nomatch653", "nomatch654", "nomatch655", "nomatch656", "nomatch657", "nomatch658", "nomatch659", "nomatch660", "nomatch661", "nomatch662", "nomatch663", "nomatch664", "nomatch665", "nomatch666", "nomatch667", "nomatch668", "nomatch669", "nomatch670", "nomatch671", "nomatch672", "nomatch673", "nomatch674", "nomatch675", "nomatch676", "nomatch677", "nomatch678", "nomatch679", "nomatch680", "nomatch681", "nomatch682", "nomatch683", "nomatch684", "nomatch685", "nomatch686", "nomatch687", "nomatch688", "nomatch689", "nomatch690", "nomatch691", "nomatch692", "nomatch693", "nomatch694", "nomatch695", "nomatch696", "nomatch697", "nomatch698", "nomatch699", "nomatch700", "nomatch701", "nomatch702", "nomatch703", "nomatch704", "nomatch705", "nomatch706", "nomatch707", "nomatch708", "nomatch709", "nomatch710", "nomatch711", "nomatch712", "nomatch713", "nomatch714", "nomatch715", "nomatch716", "nomatch717", "nomatch718", "nomatch719", "nomatch720", "nomatch721", "nomatch722", "nomatch723", "nomatch724", "nomatch725", "nomatch726", "nomatch727", "nomatch728", "nomatch729", "nomatch730", "nomatch731", "nomatch732", "nomatch733", "nomatch734", "nomatch735", "nomatch736", "nomatch737", "nomatch738", "nomatch739", "nomatch740", "nomatch741", "nomatch742", "nomatch743", "nomatch744", "nomatch745", "nomatch746", "nomatch747", "nomatch748", "nomatch749", "nomatch750", "nomatch751", "nomatch752", "nomatch753", "nomatch754", "nomatch755", "nomatch756", "nomatch757", "nomatch758", "nomatch759", "nomatch760", "nomatch761", "nomatch762", "nomatch763", "nomatch764", "nomatch765", "nomatch766", "nomatch767", "nomatch768", "nomatch769", "nomatch770", "nomatch771", "nomatch772", "nomatch773", "nomatch774", "nomatch775", "nomatch776", "nomatch777", "nomatch778", "nomatch779", "nomatch780", "nomatch781", "nomatch782", "nomatch783", "nomatch784", "nomatch785", "nomatch786", "nomatch787", "nomatch788", "nomatch789", "nomatch790", "nomatch791", "nomatch792", "nomatch793", "nomatch794", "nomatch795", "nomatch796", "nomatch797", "nomatch798", "nomatch799", "nomatch800", "nomatch801", "nomatch802", "nomatch803", "nomatch804", "nomatch805", "nomatch806", "nomatch807", "nomatch808", "nomatch809", "nomatch810", "nomatch811", "nomatch812", "nomatch813", "nomatch814", "nomatch815", "nomatch816", "nomatch817", "nomatch818", "nomatch819", "nomatch820", "nomatch821", "nomatch822", "nomatch823", "nomatch824", "nomatch825", "nomatch826", "nomatch827", "nomatch828", "nomatch829", "nomatch830", "nomatch831", "nomatch832", "nomatch833", "nomatch834", "nomatch835", "nomatch836", "nomatch837", "nomatch838", "nomatch839", "nomatch840", "nomatch841", "nomatch842", "nomatch843", "nomatch844", "nomatch845", "nomatch846", "nomatch847", "nomatch848", "nomatch849", "nomatch850", "nomatch851", "nomatch852", "nomatch853", "nomatch854", "nomatch855", "nomatch856", "nomatch857", "nomatch858", "nomatch859", "nomatch860", "nomatch861", "nomatch862", "nomatch863", "nomatch864", "nomatch865", "nomatch866", "nomatch867", "nomatch868", "nomatch869", "nomatch870", "nomatch871", "nomatch872", "nomatch873", "nomatch874", "nomatch875", "nomatch876", "nomatch877", "nomatch878", "nomatch879", "nomatch880", "nomatch881", "nomatch882", "nomatch883", "nomatch884", "nomatch885", "nomatch886", "nomatch887", "nomatch888", "nomatch889", "nomatch890", "nomatch891", "nomatch892", "nomatch893", "nomatch894", "nomatch895", "nomatch896", "nomatch897", "nomatch898", "nomatch899", "nomatch900", "nomatch901", "nomatch902", "nomatch903", "nomatch904", "nomatch905", "nomatch906", "nomatch907", "nomatch908", "nomatch909", "nomatch910", "nomatch911", "nomatch912", "nomatch913", "nomatch914", "nomatch915", "nomatch916", "nomatch917", "nomatch918", "nomatch919", "nomatch920", "nomatch921", "nomatch922", "nomatch923", "nomatch924", "nomatch925", "nomatch926", "nomatch927", "nomatch928", "nomatch929", "nomatch930", "nomatch931", "nomatch932", "nomatch933", "nomatch934", "nomatch935", "nomatch936", "nomatch937", "nomatch938", "nomatch939", "nomatch940", "nomatch941", "nomatch942", "nomatch943", "nomatch944", "nomatch945", "nomatch946", "nomatch947", "nomatch948", "nomatch949", "nomatch950", "nomatch951", "nomatch952", "nomatch953", "nomatch954", "nomatch955", "nomatch956", "nomatch957", "nomatch958", "nomatch959", "nomatch960", "nomatch961", "nomatch962", "nomatch963", "nomatch964", "nomatch965", "nomatch966", "nomatch967", "nomatch968", "nomatch969", "nomatch970", "nomatch971", "nomatch972", "nomatch973", "nomatch974", "nomatch975", "nomatch976", "nomatch977", "nomatch978", "nomatch979", "nomatch980", "nomatch981", "nomatch982", "nomatch983", "nomatch984", "nomatch985", "nomatch986", "nomatch987", "nomatch988", "nomatch989", "nomatch990", "nomatch991", "nomatch992", "nomatch993", "nomatch994", "nomatch995", "nomatch996", "nomatch997", "nomatch998", "target"], "path": "target", "is_dir": false}
+{"id": "adv-lines-461", "patterns": ["# c", "", "   ", "#x", "\\#y", "target", "# z"], "path": "target", "is_dir": false}
+{"id": "adv-lines-462", "patterns": ["target", "# c", "target"], "path": "target", "is_dir": false}
+{"id": "adv-lines-463", "patterns": ["target", "target/"], "path": "target", "is_dir": true}
+{"id": "adv-lines-464", "patterns": ["target/", "target"], "path": "target", "is_dir": false}
+{"id": "adv-lines-465", "patterns": ["\ufeffx", "\r", "target\r"], "path": "target", "is_dir": false}
+{"id": "adv-glob-466", "patterns": ["a?b"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-467", "patterns": ["a?b"], "path": "axb", "is_dir": false}
+{"id": "adv-glob-468", "patterns": ["a*b"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-469", "patterns": ["a*b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-glob-470", "patterns": ["a/*b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-glob-471", "patterns": ["a/*b"], "path": "a/xb", "is_dir": false}
+{"id": "adv-glob-472", "patterns": ["a/?"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-473", "patterns": ["a/?"], "path": "a/bc", "is_dir": false}
+{"id": "adv-glob-474", "patterns": ["?"], "path": "a", "is_dir": false}
+{"id": "adv-glob-475", "patterns": ["?"], "path": "ab", "is_dir": false}
+{"id": "adv-glob-476", "patterns": ["?"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-477", "patterns": ["??"], "path": "ab", "is_dir": false}
+{"id": "adv-glob-478", "patterns": ["*"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-479", "patterns": ["a*"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-480", "patterns": ["*b"], "path": "a/b", "is_dir": false}
+{"id": "adv-glob-481", "patterns": ["a/*"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-glob-482", "patterns": ["*/*"], "path": "a/b/c", "is_dir": false}
+{"id": "adv-glob-483", "patterns": ["*/*"], "path": "a", "is_dir": false}
+{"id": "adv-glob-484", "patterns": ["**/*b"], "path": "a/x/b", "is_dir": false}
+{"id": "adv-glob-486", "patterns": ["f?o"], "path": "f.o", "is_dir": false}
+{"id": "adv-glob-487", "patterns": ["*."], "path": "a.", "is_dir": false}
+{"id": "adv-glob-488", "patterns": ["?*"], "path": "a", "is_dir": false}
+{"id": "adv-glob-489", "patterns": ["*?"], "path": "a", "is_dir": false}
+{"id": "adv-glob-490", "patterns": ["?*?"], "path": "a", "is_dir": false}
+{"id": "adv-glob-491", "patterns": ["**?"], "path": "a", "is_dir": false}
+{"id": "adv-glob-492", "patterns": ["**?"], "path": "a/b", "is_dir": false}
+{"id": "adv-dot-493", "patterns": ["*"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dot-494", "patterns": [".*"], "path": ".hidden", "is_dir": false}
+{"id": "adv-dot-495", "patterns": [".*"], "path": "a.b", "is_dir": false}
+{"id": "adv-dot-496", "patterns": ["*.txt"], "path": ".txt", "is_dir": false}
+{"id": "adv-dot-497", "patterns": ["?*"], "path": ".a", "is_dir": false}
+{"id": "adv-dot-498", "patterns": ["[.]a"], "path": ".a", "is_dir": false}
+{"id": "adv-dot-499", "patterns": [".*/"], "path": ".git", "is_dir": true}
+{"id": "adv-dot-500", "patterns": [".*/"], "path": ".vscode", "is_dir": true}
+{"id": "adv-dot-501", "patterns": ["**/.*"], "path": "x/.y", "is_dir": false}
+{"id": "adv-dot-502", "patterns": [".*"], "path": "x/.y/z", "is_dir": false}
+{"id": "adv-dot-503", "patterns": ["*"], "path": ".git", "is_dir": false}
+{"id": "adv-dot-504", "patterns": [".git"], "path": ".git", "is_dir": false}
+{"id": "adv-dot-505", "patterns": [".git/"], "path": ".git", "is_dir": true}
+{"id": "adv-dot-506", "patterns": ["*"], "path": ".git/config", "is_dir": false}
+{"id": "adv-dot-508", "patterns": ["*."], "path": ".", "is_dir": false}
+{"id": "adv-dot-509", "patterns": ["/.*"], "path": "a/.b", "is_dir": false}
+{"id": "adv-dot-510", "patterns": [".?"], "path": ".a", "is_dir": false}
+{"id": "adv-dot-511", "patterns": ["..*"], "path": "..a", "is_dir": false}
+{"id": "adv-unicode-512", "patterns": ["caf\u00e9"], "path": "caf\u00e9", "is_dir": false}
+{"id": "adv-unicode-513", "patterns": ["caf\u00e9"], "path": "cafe\u0301", "is_dir": false}
+{"id": "adv-unicode-514", "patterns": ["cafe\u0301"], "path": "caf\u00e9", "is_dir": false}
+{"id": "adv-unicode-515", "patterns": ["cafe\u0301"], "path": "cafe\u0301", "is_dir": false}
+{"id": "adv-unicode-516", "patterns": ["*\u00e9"], "path": "cafe\u0301", "is_dir": false}
+{"id": "adv-unicode-517", "patterns": ["caf?"], "path": "caf\u00e9", "is_dir": false}
+{"id": "adv-unicode-518", "patterns": ["caf??"], "path": "caf\u00e9", "is_dir": false}
+{"id": "adv-unicode-519", "patterns": ["caf?"], "path": "cafe\u0301", "is_dir": false}
+{"id": "adv-unicode-520", "patterns": ["caf???"], "path": "cafe\u0301", "is_dir": false}
+{"id": "adv-unicode-521", "patterns": ["?.txt"], "path": "\u00e9.txt", "is_dir": false}
+{"id": "adv-unicode-522", "patterns": ["??.txt"], "path": "\u00e9.txt", "is_dir": false}
+{"id": "adv-unicode-523", "patterns": ["?.txt"], "path": "\ud83d\ude00.txt", "is_dir": false}
+{"id": "adv-unicode-524", "patterns": ["????.txt"], "path": "\ud83d\ude00.txt", "is_dir": false}
+{"id": "adv-unicode-525", "patterns": ["\ud83d\ude00*"], "path": "\ud83d\ude00x", "is_dir": false}
+{"id": "adv-unicode-526", "patterns": ["*\ud83d\ude00"], "path": "a\ud83d\ude00", "is_dir": false}
+{"id": "adv-unicode-527", "patterns": ["\u65e5\u672c/*"], "path": "\u65e5\u672c/\u8a9e", "is_dir": false}
+{"id": "adv-unicode-528", "patterns": ["\u65e5?\u672c"], "path": "\u65e5x\u672c", "is_dir": false}
+{"id": "adv-unicode-529", "patterns": ["\u05e9\u05dc\u05d5\u05dd"], "path": "\u05e9\u05dc\u05d5\u05dd", "is_dir": false}
+{"id": "adv-unicode-530", "patterns": ["*\u202e*"], "path": "a\u202etxt.exe", "is_dir": false}
+{"id": "adv-unicode-531", "patterns": ["a\u200db"], "path": "ab", "is_dir": false}
+{"id": "adv-unicode-532", "patterns": ["a\u200db"], "path": "a\u200db", "is_dir": false}
+{"id": "adv-unicode-533", "patterns": ["\u00df"], "path": "SS", "is_dir": false}
+{"id": "adv-unicode-534", "patterns": ["\u00df"], "path": "ss", "is_dir": false}
+{"id": "adv-unicode-535", "patterns": ["\u0130"], "path": "i", "is_dir": false}
+{"id": "adv-unicode-536", "patterns": ["\u00c9"], "path": "\u00e9", "is_dir": false}
+{"id": "adv-unicode-537", "patterns": ["[[:alpha:]]afe"], "path": "\u00e9afe", "is_dir": false}
+{"id": "adv-unicode-538", "patterns": ["*.\u00f1"], "path": "x.\u00f1", "is_dir": false}
+{"id": "adv-unicode-539", "patterns": ["\ufb01le"], "path": "file", "is_dir": false}
+{"id": "adv-unicode-540", "patterns": ["a\u00a0b"], "path": "a b", "is_dir": false}
+{"id": "adv-unicode-541", "patterns": ["foo\u3000"], "path": "foo", "is_dir": false}
+{"id": "adv-unicode-542", "patterns": ["foo\u00a0"], "path": "foo", "is_dir": false}
+{"id": "adv-unicode-543", "patterns": ["\u2028"], "path": "\u2028", "is_dir": false}
+{"id": "adv-unicode-544", "patterns": ["*\u2028*"], "path": "a\u2028b", "is_dir": false}
+{"id": "adv-unicode-545", "patterns": ["a?b"], "path": "a\u2029b", "is_dir": false}
+{"id": "adv-unicode-546", "patterns": ["a???b"], "path": "a\u2029b", "is_dir": false}
+{"id": "adv-unicode-547", "patterns": ["a*b"], "path": "a\u0085b", "is_dir": false}
+{"id": "adv-unicode-548", "patterns": ["**/target.txt"], "path": "dir\u2028name/target.txt", "is_dir": false}
+{"id": "adv-unicode-549", "patterns": ["root/**"], "path": "root/dir\u2029name/deep/file.txt", "is_dir": false}
+{"id": "adv-space-550", "patterns": ["my file.txt"], "path": "my file.txt", "is_dir": false}
+{"id": "adv-space-551", "patterns": ["my\\ file.txt"], "path": "my file.txt", "is_dir": false}
+{"id": "adv-space-552", "patterns": ["*.txt "], "path": "a.txt", "is_dir": false}
+{"id": "adv-space-553", "patterns": ["a b/"], "path": "a b", "is_dir": true}
+{"id": "adv-space-554", "patterns": ["a b/"], "path": "x/a b/c", "is_dir": false}
+{"id": "adv-space-555", "patterns": ["* *"], "path": "a b", "is_dir": false}
+{"id": "adv-space-556", "patterns": ["* *"], "path": "ab", "is_dir": false}
+{"id": "adv-space-557", "patterns": ["*\\ "], "path": "a ", "is_dir": false}
+{"id": "adv-space-558", "patterns": ["a  b"], "path": "a  b", "is_dir": false}
+{"id": "adv-space-559", "patterns": ["a  b"], "path": "a b", "is_dir": false}
+{"id": "adv-space-560", "patterns": ["[ ]x"], "path": " x", "is_dir": false}
+{"id": "adv-regex-561", "patterns": ["a$b"], "path": "a$b", "is_dir": false}
+{"id": "adv-regex-562", "patterns": ["a^b"], "path": "a^b", "is_dir": false}
+{"id": "adv-regex-563", "patterns": ["a(b)"], "path": "a(b)", "is_dir": false}
+{"id": "adv-regex-564", "patterns": ["a+b"], "path": "a+b", "is_dir": false}
+{"id": "adv-regex-565", "patterns": ["a+b"], "path": "aab", "is_dir": false}
+{"id": "adv-regex-566", "patterns": ["a{b}"], "path": "a{b}", "is_dir": false}
+{"id": "adv-regex-567", "patterns": ["a{1,2}"], "path": "aa", "is_dir": false}
+{"id": "adv-regex-568", "patterns": ["{a,b}"], "path": "a", "is_dir": false}
+{"id": "adv-regex-569", "patterns": ["{a,b}"], "path": "{a,b}", "is_dir": false}
+{"id": "adv-regex-570", "patterns": ["a|b"], "path": "a", "is_dir": false}
+{"id": "adv-regex-571", "patterns": ["a|b"], "path": "a|b", "is_dir": false}
+{"id": "adv-regex-572", "patterns": ["a.b"], "path": "axb", "is_dir": false}
+{"id": "adv-regex-573", "patterns": ["a.b"], "path": "a.b", "is_dir": false}
+{"id": "adv-regex-574", "patterns": ["^a"], "path": "a", "is_dir": false}
+{"id": "adv-regex-575", "patterns": ["^a"], "path": "^a", "is_dir": false}
+{"id": "adv-regex-576", "patterns": ["a$"], "path": "a", "is_dir": false}
+{"id": "adv-regex-577", "patterns": ["a$"], "path": "a$", "is_dir": false}
+{"id": "adv-regex-578", "patterns": ["\\d"], "path": "d", "is_dir": false}
+{"id": "adv-regex-579", "patterns": ["\\d"], "path": "1", "is_dir": false}
+{"id": "adv-regex-580", "patterns": ["\\w"], "path": "w", "is_dir": false}
+{"id": "adv-regex-581", "patterns": [".*"], "path": "abc", "is_dir": false}
+{"id": "adv-regex-582", "patterns": ["a.*"], "path": "a.b", "is_dir": false}
+{"id": "adv-regex-583", "patterns": ["a.*"], "path": "ab", "is_dir": false}
+{"id": "adv-regex-584", "patterns": ["(a|b)"], "path": "a", "is_dir": false}
+{"id": "adv-regex-585", "patterns": ["a\\.b"], "path": "a.b", "is_dir": false}
+{"id": "adv-regex-586", "patterns": ["a\\.b"], "path": "axb", "is_dir": false}
+{"id": "adv-regex-587", "patterns": ["$HOME"], "path": "$HOME", "is_dir": false}
+{"id": "adv-regex-588", "patterns": ["${x}"], "path": "${x}", "is_dir": false}
+{"id": "adv-regex-589", "patterns": ["a?"], "path": "a?", "is_dir": false}
+{"id": "adv-regex-590", "patterns": ["+"], "path": "+", "is_dir": false}
+{"id": "adv-regex-591", "patterns": ["("], "path": "(", "is_dir": false}
+{"id": "adv-regex-592", "patterns": [")"], "path": ")", "is_dir": false}
+{"id": "adv-regex-593", "patterns": ["a*+"], "path": "aa+", "is_dir": false}
+{"id": "adv-regex-594", "patterns": ["[a-c]+"], "path": "a+", "is_dir": false}
+{"id": "adv-regex-595", "patterns": ["[a-c]+"], "path": "aa", "is_dir": false}
+{"id": "adv-regex-596", "patterns": ["\\Qa\\E"], "path": "QaE", "is_dir": false}
+{"id": "adv-regex-597", "patterns": ["x(?i)"], "path": "x(?i)", "is_dir": false}
+{"id": "adv-regex-598", "patterns": ["%s"], "path": "%s", "is_dir": false}
+{"id": "adv-regex-599", "patterns": ["'q'"], "path": "'q'", "is_dir": false}
+{"id": "adv-regex-600", "patterns": ["\"q\""], "path": "\"q\"", "is_dir": false}
+{"id": "adv-regex-601", "patterns": ["~"], "path": "~", "is_dir": false}
+{"id": "adv-regex-602", "patterns": ["a~"], "path": "a~", "is_dir": false}
+{"id": "adv-regex-603", "patterns": ["@{u}"], "path": "@{u}", "is_dir": false}
+{"id": "adv-regex-604", "patterns": ["a&b"], "path": "a&b", "is_dir": false}
+{"id": "adv-regex-605", "patterns": ["a;b"], "path": "a;b", "is_dir": false}
+{"id": "adv-regex-606", "patterns": ["a=b"], "path": "a=b", "is_dir": false}
+{"id": "adv-regex-607", "patterns": ["a,b"], "path": "a,b", "is_dir": false}
+{"id": "adv-regex-608", "patterns": ["`x`"], "path": "`x`", "is_dir": false}
+{"id": "adv-case-609", "patterns": ["Foo"], "path": "foo", "is_dir": false}
+{"id": "adv-case-610", "patterns": ["foo"], "path": "Foo", "is_dir": false}
+{"id": "adv-case-611", "patterns": ["*.TXT"], "path": "a.txt", "is_dir": false}
+{"id": "adv-case-612", "patterns": ["*.txt"], "path": "a.TXT", "is_dir": false}
+{"id": "adv-case-613", "patterns": ["[A-Z]x"], "path": "ax", "is_dir": false}
+{"id": "adv-case-614", "patterns": ["[a-z]x"], "path": "Ax", "is_dir": false}
+{"id": "adv-case-615", "patterns": ["FOO/"], "path": "foo", "is_dir": true}
+{"id": "adv-case-616", "patterns": ["foo/"], "path": "FOO", "is_dir": true}
+{"id": "adv-case-617", "patterns": ["Dir/file"], "path": "dir/file", "is_dir": false}
+{"id": "adv-case-618", "patterns": ["dir/"], "path": "Dir/file", "is_dir": false}
+{"id": "adv-case-619", "patterns": ["[[:upper:]]x"], "path": "ax", "is_dir": false}
+{"id": "adv-pathform-621", "patterns": ["/foo"], "path": "./foo", "is_dir": false}
+{"id": "adv-pathform-622", "patterns": ["foo/bar"], "path": "foo//bar", "is_dir": false}
+{"id": "adv-pathform-623", "patterns": ["foo/bar"], "path": "foo/./bar", "is_dir": false}
+{"id": "adv-pathform-624", "patterns": ["foo/bar"], "path": "foo/../foo/bar", "is_dir": false}
+{"id": "adv-pathform-625", "patterns": ["foo"], "path": "foo/", "is_dir": false}
+{"id": "adv-pathform-626", "patterns": ["foo/"], "path": "foo/", "is_dir": false}
+{"id": "adv-pathform-628", "patterns": ["*"], "path": ".", "is_dir": false}
+{"id": "adv-pathform-629", "patterns": ["*"], "path": "./", "is_dir": false}
+{"id": "adv-pathform-633", "patterns": ["x"], "path": "x//", "is_dir": false}
+{"id": "adv-pathform-634", "patterns": ["a/b"], "path": "a///b", "is_dir": false}
+{"id": "adv-pathform-635", "patterns": ["**"], "path": "foo\n", "is_dir": false}
+{"id": "adv-pathform-636", "patterns": ["foo"], "path": "foo\n", "is_dir": false}
+{"id": "adv-pathform-637", "patterns": ["a*b"], "path": "a\nb", "is_dir": false}
+{"id": "adv-pathform-638", "patterns": ["a?b"], "path": "a\nb", "is_dir": false}
+{"id": "adv-pathform-639", "patterns": ["a[[:space:]]b"], "path": "a\nb", "is_dir": false}
+{"id": "adv-pathform-640", "patterns": ["*"], "path": "a\tb", "is_dir": false}
+{"id": "adv-pathform-641", "patterns": ["a?b"], "path": "a\u007fb", "is_dir": false}
+{"id": "adv-pathform-642", "patterns": ["x"], "path": ".git/x", "is_dir": false}
+{"id": "adv-long-644", "patterns": ["file.txt"], "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/file.txt", "is_dir": false}
+{"id": "adv-long-645", "patterns": ["/d/**/file.txt"], "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/file.txt", "is_dir": false}
+{"id": "adv-long-646", "patterns": ["d/"], "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/file.txt", "is_dir": false}
+{"id": "adv-long-647", "patterns": ["/d/*/file.txt"], "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/file.txt", "is_dir": false}
+{"id": "adv-long-648", "patterns": ["**/d/d/file.txt"], "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/file.txt", "is_dir": false}
+{"id": "adv-long-649", "patterns": ["d/", "!d/**/file.txt"], "path": "d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/d/file.txt", "is_dir": false}
+{"id": "adv-long-652", "patterns": ["dir0250/"], "path": "dir0000/dir0001/dir0002/dir0003/dir0004/dir0005/dir0006/dir0007/dir0008/dir0009/dir0010/dir0011/dir0012/dir0013/dir0014/dir0015/dir0016/dir0017/dir0018/dir0019/dir0020/dir0021/dir0022/dir0023/dir0024/dir0025/dir0026/dir0027/dir0028/dir0029/dir0030/dir0031/dir0032/dir0033/dir0034/dir0035/dir0036/dir0037/dir0038/dir0039/dir0040/dir0041/dir0042/dir0043/dir0044/dir0045/dir0046/dir0047/dir0048/dir0049/dir0050/dir0051/dir0052/dir0053/dir0054/dir0055/dir0056/dir0057/dir0058/dir0059/dir0060/dir0061/dir0062/dir0063/dir0064/dir0065/dir0066/dir0067/dir0068/dir0069/dir0070/dir0071/dir0072/dir0073/dir0074/dir0075/dir0076/dir0077/dir0078/dir0079/dir0080/dir0081/dir0082/dir0083/dir0084/dir0085/dir0086/dir0087/dir0088/dir0089/dir0090/dir0091/dir0092/dir0093/dir0094/dir0095/dir0096/dir0097/dir0098/dir0099/dir0100/dir0101/dir0102/dir0103/dir0104/dir0105/dir0106/dir0107/dir0108/dir0109/dir0110/dir0111/dir0112/dir0113/dir0114/dir0115/dir0116/dir0117/dir0118/dir0119/dir0120/dir0121/dir0122/dir0123/dir0124/dir0125/dir0126/dir0127/dir0128/dir0129/dir0130/dir0131/dir0132/dir0133/dir0134/dir0135/dir0136/dir0137/dir0138/dir0139/dir0140/dir0141/dir0142/dir0143/dir0144/dir0145/dir0146/dir0147/dir0148/dir0149/dir0150/dir0151/dir0152/dir0153/dir0154/dir0155/dir0156/dir0157/dir0158/dir0159/dir0160/dir0161/dir0162/dir0163/dir0164/dir0165/dir0166/dir0167/dir0168/dir0169/dir0170/dir0171/dir0172/dir0173/dir0174/dir0175/dir0176/dir0177/dir0178/dir0179/dir0180/dir0181/dir0182/dir0183/dir0184/dir0185/dir0186/dir0187/dir0188/dir0189/dir0190/dir0191/dir0192/dir0193/dir0194/dir0195/dir0196/dir0197/dir0198/dir0199/dir0200/dir0201/dir0202/dir0203/dir0204/dir0205/dir0206/dir0207/dir0208/dir0209/dir0210/dir0211/dir0212/dir0213/dir0214/dir0215/dir0216/dir0217/dir0218/dir0219/dir0220/dir0221/dir0222/dir0223/dir0224/dir0225/dir0226/dir0227/dir0228/dir0229/dir0230/dir0231/dir0232/dir0233/dir0234/dir0235/dir0236/dir0237/dir0238/dir0239/dir0240/dir0241/dir0242/dir0243/dir0244/dir0245/dir0246/dir0247/dir0248/dir0249/dir0250/dir0251/dir0252/dir0253/dir0254/dir0255/dir0256/dir0257/dir0258/dir0259/dir0260/dir0261/dir0262/dir0263/dir0264/dir0265/dir0266/dir0267/dir0268/dir0269/dir0270/dir0271/dir0272/dir0273/dir0274/dir0275/dir0276/dir0277/dir0278/dir0279/dir0280/dir0281/dir0282/dir0283/dir0284/dir0285/dir0286/dir0287/dir0288/dir0289/dir0290/dir0291/dir0292/dir0293/dir0294/dir0295/dir0296/dir0297/dir0298/dir0299/dir0300/dir0301/dir0302/dir0303/dir0304/dir0305/dir0306/dir0307/dir0308/dir0309/dir0310/dir0311/dir0312/dir0313/dir0314/dir0315/dir0316/dir0317/dir0318/dir0319/dir0320/dir0321/dir0322/dir0323/dir0324/dir0325/dir0326/dir0327/dir0328/dir0329/dir0330/dir0331/dir0332/dir0333/dir0334/dir0335/dir0336/dir0337/dir0338/dir0339/dir0340/dir0341/dir0342/dir0343/dir0344/dir0345/dir0346/dir0347/dir0348/dir0349/dir0350/dir0351/dir0352/dir0353/dir0354/dir0355/dir0356/dir0357/dir0358/dir0359/dir0360/dir0361/dir0362/dir0363/dir0364/dir0365/dir0366/dir0367/dir0368/dir0369/dir0370/dir0371/dir0372/dir0373/dir0374/dir0375/dir0376/dir0377/dir0378/dir0379/dir0380/dir0381/dir0382/dir0383/dir0384/dir0385/dir0386/dir0387/dir0388/dir0389/dir0390/dir0391/dir0392/dir0393/dir0394/dir0395/dir0396/dir0397/dir0398/dir0399/dir0400/dir0401/dir0402/dir0403/dir0404/dir0405/dir0406/dir0407/dir0408/dir0409/dir0410/dir0411/dir0412/dir0413/dir0414/dir0415/dir0416/dir0417/dir0418/dir0419/dir0420/dir0421/dir0422/dir0423/dir0424/dir0425/dir0426/dir0427/dir0428/dir0429/dir0430/dir0431/dir0432/dir0433/dir0434/dir0435/dir0436/dir0437/dir0438/dir0439/dir0440/dir0441/dir0442/dir0443/dir0444/dir0445/dir0446/dir0447/dir0448/dir0449/dir0450/dir0451/dir0452/dir0453/dir0454/dir0455/dir0456/dir0457/dir0458/dir0459/dir0460/dir0461/dir0462/dir0463/dir0464/dir0465/dir0466/dir0467/dir0468/dir0469/dir0470/dir0471/dir0472/dir0473/dir0474/dir0475/dir0476/dir0477/dir0478/dir0479/dir0480/dir0481/dir0482/dir0483/dir0484/dir0485/dir0486/dir0487/dir0488/dir0489/dir0490/dir0491/dir0492/dir0493/dir0494/dir0495/dir0496/dir0497/dir0498/dir0499", "is_dir": false}
+{"id": "adv-long-654", "patterns": ["**/directory_100/**/"], "path": "directory_000/directory_001/directory_002/directory_003/directory_004/directory_005/directory_006/directory_007/directory_008/directory_009/directory_010/directory_011/directory_012/directory_013/directory_014/directory_015/directory_016/directory_017/directory_018/directory_019/directory_020/directory_021/directory_022/directory_023/directory_024/directory_025/directory_026/directory_027/directory_028/directory_029/directory_030/directory_031/directory_032/directory_033/directory_034/directory_035/directory_036/directory_037/directory_038/directory_039/directory_040/directory_041/directory_042/directory_043/directory_044/directory_045/directory_046/directory_047/directory_048/directory_049/directory_050/directory_051/directory_052/directory_053/directory_054/directory_055/directory_056/directory_057/directory_058/directory_059/directory_060/directory_061/directory_062/directory_063/directory_064/directory_065/directory_066/directory_067/directory_068/directory_069/directory_070/directory_071/directory_072/directory_073/directory_074/directory_075/directory_076/directory_077/directory_078/directory_079/directory_080/directory_081/directory_082/directory_083/directory_084/directory_085/directory_086/directory_087/directory_088/directory_089/directory_090/directory_091/directory_092/directory_093/directory_094/directory_095/directory_096/directory_097/directory_098/directory_099/directory_100/directory_101/directory_102/directory_103/directory_104/directory_105/directory_106/directory_107/directory_108/directory_109/directory_110/directory_111/directory_112/directory_113/directory_114/directory_115/directory_116/directory_117/directory_118/directory_119/directory_120/directory_121/directory_122/directory_123/directory_124/directory_125/directory_126/directory_127/directory_128/directory_129/directory_130/directory_131/directory_132/directory_133/directory_134/directory_135/directory_136/directory_137/directory_138/directory_139/directory_140/directory_141/directory_142/directory_143/directory_144/directory_145/directory_146/directory_147/directory_148/directory_149", "is_dir": true}
+{"id": "adv-long-655", "patterns": ["x*"], "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "is_dir": false}
+{"id": "adv-long-656", "patterns": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"], "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "is_dir": false}
+{"id": "adv-long-657", "patterns": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx?"], "path": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "is_dir": false}
+{"id": "adv-long-658", "patterns": ["y*"], "path": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "is_dir": false}
+{"id": "adv-long-659", "patterns": ["*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*ab"], "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "is_dir": false}
+{"id": "adv-long-660", "patterns": ["*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a"], "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "is_dir": false}
+{"id": "adv-long-661", "patterns": ["*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a*a"], "path": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", "is_dir": false}
+{"id": "adv-long-663", "patterns": ["a/**/**/**/**/**/**/**/**/**/**/**/**/**/**/**/**/**/**/**/**/b"], "path": "a/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/z/b", "is_dir": false}
+{"id": "adv-long-664", "patterns": ["*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*"], "path": "s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s", "is_dir": false}
+{"id": "adv-long-665", "patterns": ["*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*/*"], "path": "s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s/s", "is_dir": false}
+{"id": "adv-long-666", "patterns": ["[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]x"], "path": "ax", "is_dir": false}
+{"id": "adv-long-667", "patterns": ["????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????"], "path": "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq", "is_dir": false}
+{"id": "adv-matrix-668", "patterns": ["foo"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-669", "patterns": ["foo"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-670", "patterns": ["foo"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-671", "patterns": ["foo"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-672", "patterns": ["foo"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-673", "patterns": ["foo"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-674", "patterns": ["foo"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-675", "patterns": ["foo"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-676", "patterns": ["foo"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-677", "patterns": ["foo"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-678", "patterns": ["foo"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-679", "patterns": ["foo"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-680", "patterns": ["foo"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-682", "patterns": ["/foo"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-684", "patterns": ["/foo"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-685", "patterns": ["/foo"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-686", "patterns": ["/foo"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-687", "patterns": ["/foo"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-688", "patterns": ["/foo"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-689", "patterns": ["/foo"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-690", "patterns": ["/foo"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-691", "patterns": ["/foo"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-692", "patterns": ["/foo"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-693", "patterns": ["/foo"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-696", "patterns": ["foo/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-699", "patterns": ["foo/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-700", "patterns": ["foo/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-701", "patterns": ["foo/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-702", "patterns": ["foo/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-703", "patterns": ["foo/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-704", "patterns": ["foo/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-705", "patterns": ["foo/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-706", "patterns": ["foo/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-707", "patterns": ["/foo/"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-709", "patterns": ["/foo/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-711", "patterns": ["/foo/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-712", "patterns": ["/foo/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-713", "patterns": ["/foo/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-714", "patterns": ["/foo/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-715", "patterns": ["/foo/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-716", "patterns": ["/foo/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-717", "patterns": ["/foo/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-718", "patterns": ["/foo/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-719", "patterns": ["/foo/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-720", "patterns": ["foo/*"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-722", "patterns": ["foo/*"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-723", "patterns": ["foo/*"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-724", "patterns": ["foo/*"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-725", "patterns": ["foo/*"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-726", "patterns": ["foo/*"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-727", "patterns": ["foo/*"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-728", "patterns": ["foo/*"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-729", "patterns": ["foo/*"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-730", "patterns": ["foo/*"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-731", "patterns": ["foo/*"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-732", "patterns": ["foo/*"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-735", "patterns": ["foo/**"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-736", "patterns": ["foo/**"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-737", "patterns": ["foo/**"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-738", "patterns": ["foo/**"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-739", "patterns": ["foo/**"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-740", "patterns": ["foo/**"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-741", "patterns": ["foo/**"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-742", "patterns": ["foo/**"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-743", "patterns": ["foo/**"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-744", "patterns": ["foo/**"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-745", "patterns": ["foo/**"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-747", "patterns": ["**/foo"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-749", "patterns": ["**/foo"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-750", "patterns": ["**/foo"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-751", "patterns": ["**/foo"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-752", "patterns": ["**/foo"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-753", "patterns": ["**/foo"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-754", "patterns": ["**/foo"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-755", "patterns": ["**/foo"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-756", "patterns": ["**/foo"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-757", "patterns": ["**/foo"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-758", "patterns": ["**/foo"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-759", "patterns": ["**/foo/"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-760", "patterns": ["**/foo/"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-761", "patterns": ["**/foo/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-762", "patterns": ["**/foo/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-763", "patterns": ["**/foo/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-764", "patterns": ["**/foo/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-765", "patterns": ["**/foo/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-766", "patterns": ["**/foo/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-767", "patterns": ["**/foo/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-768", "patterns": ["**/foo/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-769", "patterns": ["**/foo/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-770", "patterns": ["**/foo/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-771", "patterns": ["**/foo/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-772", "patterns": ["foo/**/"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-774", "patterns": ["foo/**/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-775", "patterns": ["foo/**/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-776", "patterns": ["foo/**/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-777", "patterns": ["foo/**/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-778", "patterns": ["foo/**/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-779", "patterns": ["foo/**/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-780", "patterns": ["foo/**/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-781", "patterns": ["foo/**/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-782", "patterns": ["foo/**/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-783", "patterns": ["foo/**/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-784", "patterns": ["foo/**/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-786", "patterns": ["*/foo"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-788", "patterns": ["*/foo"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-789", "patterns": ["*/foo"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-790", "patterns": ["*/foo"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-791", "patterns": ["*/foo"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-792", "patterns": ["*/foo"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-793", "patterns": ["*/foo"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-794", "patterns": ["*/foo"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-795", "patterns": ["*/foo"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-796", "patterns": ["*/foo"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-797", "patterns": ["*/foo"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-799", "patterns": ["**/foo/**"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-800", "patterns": ["**/foo/**"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-801", "patterns": ["**/foo/**"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-802", "patterns": ["**/foo/**"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-803", "patterns": ["**/foo/**"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-804", "patterns": ["**/foo/**"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-805", "patterns": ["**/foo/**"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-806", "patterns": ["**/foo/**"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-807", "patterns": ["**/foo/**"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-808", "patterns": ["**/foo/**"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-809", "patterns": ["**/foo/**"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-810", "patterns": ["**/foo/**"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-811", "patterns": ["f*o"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-812", "patterns": ["f*o"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-813", "patterns": ["f*o"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-814", "patterns": ["f*o"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-815", "patterns": ["f*o"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-816", "patterns": ["f*o"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-817", "patterns": ["f*o"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-818", "patterns": ["f*o"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-819", "patterns": ["f*o"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-820", "patterns": ["f*o"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-821", "patterns": ["f*o"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-822", "patterns": ["f*o"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-823", "patterns": ["f*o"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-824", "patterns": ["f?o"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-825", "patterns": ["f?o"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-826", "patterns": ["f?o"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-827", "patterns": ["f?o"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-828", "patterns": ["f?o"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-829", "patterns": ["f?o"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-830", "patterns": ["f?o"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-831", "patterns": ["f?o"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-832", "patterns": ["f?o"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-833", "patterns": ["f?o"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-834", "patterns": ["f?o"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-835", "patterns": ["f?o"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-836", "patterns": ["f?o"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-837", "patterns": ["f[o]o"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-838", "patterns": ["f[o]o"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-839", "patterns": ["f[o]o"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-840", "patterns": ["f[o]o"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-841", "patterns": ["f[o]o"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-842", "patterns": ["f[o]o"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-843", "patterns": ["f[o]o"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-844", "patterns": ["f[o]o"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-845", "patterns": ["f[o]o"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-846", "patterns": ["f[o]o"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-847", "patterns": ["f[o]o"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-848", "patterns": ["f[o]o"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-849", "patterns": ["f[o]o"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-850", "patterns": ["*"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-851", "patterns": ["*"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-852", "patterns": ["*"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-853", "patterns": ["*"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-854", "patterns": ["*"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-855", "patterns": ["*"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-856", "patterns": ["*"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-857", "patterns": ["*"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-858", "patterns": ["*"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-859", "patterns": ["*"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-860", "patterns": ["*"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-861", "patterns": ["*"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-862", "patterns": ["*"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-863", "patterns": ["**"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-864", "patterns": ["**"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-865", "patterns": ["**"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-866", "patterns": ["**"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-867", "patterns": ["**"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-868", "patterns": ["**"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-869", "patterns": ["**"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-870", "patterns": ["**"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-871", "patterns": ["**"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-872", "patterns": ["**"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-873", "patterns": ["**"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-874", "patterns": ["**"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-875", "patterns": ["**"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-876", "patterns": ["**/"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-877", "patterns": ["**/"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-878", "patterns": ["**/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-879", "patterns": ["**/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-880", "patterns": ["**/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-882", "patterns": ["**/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-883", "patterns": ["**/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-884", "patterns": ["**/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-885", "patterns": ["**/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-886", "patterns": ["**/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-887", "patterns": ["**/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-888", "patterns": ["**/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-889", "patterns": ["*/"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-890", "patterns": ["*/"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-891", "patterns": ["*/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-892", "patterns": ["*/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-893", "patterns": ["*/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-894", "patterns": ["*/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-895", "patterns": ["*/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-896", "patterns": ["*/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-897", "patterns": ["*/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-898", "patterns": ["*/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-899", "patterns": ["*/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-900", "patterns": ["*/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-901", "patterns": ["*/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-902", "patterns": ["/*"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-903", "patterns": ["/*"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-904", "patterns": ["/*"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-905", "patterns": ["/*"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-906", "patterns": ["/*"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-907", "patterns": ["/*"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-908", "patterns": ["/*"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-909", "patterns": ["/*"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-910", "patterns": ["/*"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-911", "patterns": ["/*"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-912", "patterns": ["/*"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-913", "patterns": ["/*"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-914", "patterns": ["/*"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-915", "patterns": ["?"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-916", "patterns": ["?"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-917", "patterns": ["?"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-918", "patterns": ["?"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-919", "patterns": ["?"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-920", "patterns": ["?"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-921", "patterns": ["?"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-922", "patterns": ["?"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-923", "patterns": ["?"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-924", "patterns": ["?"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-925", "patterns": ["?"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-926", "patterns": ["?"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-927", "patterns": ["?"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-928", "patterns": ["foo*"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-929", "patterns": ["foo*"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-930", "patterns": ["foo*"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-931", "patterns": ["foo*"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-932", "patterns": ["foo*"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-933", "patterns": ["foo*"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-934", "patterns": ["foo*"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-935", "patterns": ["foo*"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-936", "patterns": ["foo*"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-937", "patterns": ["foo*"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-938", "patterns": ["foo*"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-939", "patterns": ["foo*"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-940", "patterns": ["foo*"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-941", "patterns": ["*foo"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-942", "patterns": ["*foo"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-943", "patterns": ["*foo"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-944", "patterns": ["*foo"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-945", "patterns": ["*foo"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-946", "patterns": ["*foo"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-947", "patterns": ["*foo"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-948", "patterns": ["*foo"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-949", "patterns": ["*foo"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-950", "patterns": ["*foo"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-951", "patterns": ["*foo"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-952", "patterns": ["*foo"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-953", "patterns": ["*foo"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-954", "patterns": ["f**"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-955", "patterns": ["f**"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-956", "patterns": ["f**"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-957", "patterns": ["f**"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-958", "patterns": ["f**"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-959", "patterns": ["f**"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-960", "patterns": ["f**"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-961", "patterns": ["f**"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-962", "patterns": ["f**"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-963", "patterns": ["f**"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-964", "patterns": ["f**"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-965", "patterns": ["f**"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-966", "patterns": ["f**"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-967", "patterns": ["foo/bar"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-968", "patterns": ["foo/bar"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-969", "patterns": ["foo/bar"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-970", "patterns": ["foo/bar"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-972", "patterns": ["foo/bar"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-974", "patterns": ["foo/bar"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-975", "patterns": ["foo/bar"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-976", "patterns": ["foo/bar"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-977", "patterns": ["foo/bar"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-978", "patterns": ["foo/bar"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-979", "patterns": ["foo/bar"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-980", "patterns": ["**/bar"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-981", "patterns": ["**/bar"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-982", "patterns": ["**/bar"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-983", "patterns": ["**/bar"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-984", "patterns": ["**/bar"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-985", "patterns": ["**/bar"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-986", "patterns": ["**/bar"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-987", "patterns": ["**/bar"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-988", "patterns": ["**/bar"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-989", "patterns": ["**/bar"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-990", "patterns": ["**/bar"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-991", "patterns": ["**/bar"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-992", "patterns": ["**/bar"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-matrix-993", "patterns": ["bar/"], "path": "foo", "is_dir": false}
+{"id": "adv-matrix-994", "patterns": ["bar/"], "path": "foo", "is_dir": true}
+{"id": "adv-matrix-995", "patterns": ["bar/"], "path": "a/foo", "is_dir": false}
+{"id": "adv-matrix-996", "patterns": ["bar/"], "path": "a/foo", "is_dir": true}
+{"id": "adv-matrix-997", "patterns": ["bar/"], "path": "foo/bar", "is_dir": false}
+{"id": "adv-matrix-998", "patterns": ["bar/"], "path": "foo/bar", "is_dir": true}
+{"id": "adv-matrix-999", "patterns": ["bar/"], "path": "a/foo/bar", "is_dir": false}
+{"id": "adv-matrix-1000", "patterns": ["bar/"], "path": "foo/bar/baz", "is_dir": false}
+{"id": "adv-matrix-1001", "patterns": ["bar/"], "path": "foobar", "is_dir": false}
+{"id": "adv-matrix-1002", "patterns": ["bar/"], "path": "a/foobar", "is_dir": false}
+{"id": "adv-matrix-1003", "patterns": ["bar/"], "path": ".foo", "is_dir": false}
+{"id": "adv-matrix-1004", "patterns": ["bar/"], "path": "fo/o", "is_dir": false}
+{"id": "adv-matrix-1005", "patterns": ["bar/"], "path": "a/b/foo", "is_dir": true}
+{"id": "adv-slashq-1006", "patterns": ["abc/**"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1008", "patterns": ["*", "!abc/"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1009", "patterns": ["c/*"], "path": "c/", "is_dir": false}
+{"id": "adv-slashq-1010", "patterns": ["abc/*/"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1011", "patterns": ["abc/**/"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1012", "patterns": ["/***/", "!/**/?bc"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1013", "patterns": ["abc/"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1015", "patterns": ["abc"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1016", "patterns": ["abc/*"], "path": "abc/", "is_dir": false}
+{"id": "adv-slashq-1017", "patterns": ["**/"], "path": "abc/", "is_dir": false}

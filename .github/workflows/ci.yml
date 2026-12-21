@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --release -- -D warnings
+
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.14"]
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-24.04-arm, python: "3.12" }
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v7
+      # Upstream's own test suite, run unmodified against pathspec-rs.
+      - uses: actions/checkout@v7
+        with:
+          repository: cpburnz/python-pathspec
+          ref: v1.1.1
+          path: third_party/python-pathspec
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install pytest .
+      - name: Unit tests
+        run: python -m pytest tests -q
+      - name: Upstream test suite
+        run: python tests/run_upstream_suite.py
+      - name: Upstream test suite (always parallel, tiny batches)
+        run: python tests/run_upstream_suite.py --parallel-min 0 --chunk 3
+      - name: Differential fuzzing against pathspec
+        run: python -W ignore tests/fuzz.py --specs 1500 --seed ${{ github.run_number }}

@@ -1,0 +1,20 @@
+[package]
+name = "pathspec_rs"
+version = "0.1.0"
+edition = "2024"
+description = "Rust-accelerated backend for the Python pathspec library"
+license = "MPL-2.0"
+publish = false
+
+[lib]
+name = "_pathspec_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30.1", features = ["abi3-py310"] }
+rayon = "1.12.0"
+regex = "1.13.2"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1

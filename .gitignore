@@ -1,0 +1,13 @@
+/target
+/dist
+/third_party
+/testdata
+__pycache__/
+*.pyc
+*.pyd
+*.pdb
+*.so
+.pytest_cache/
+.venv/
+tests/*_report.json
+tests/differential_full.txt
