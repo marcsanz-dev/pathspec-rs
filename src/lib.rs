@@ -14,6 +14,7 @@
 
 mod fast;
 mod pool;
+mod stat;
 mod walk;
 
 use std::borrow::Cow;
@@ -178,6 +179,30 @@ fn exact_str<'a>(item: &'a Bound<'_, PyAny>) -> Option<&'a str> {
     s.to_str().ok()
 }
 
+/// Creates an object of a Python class with these attributes, without calling its
+/// `__init__`.
+fn new_object<'py, const N: usize>(
+    cls: &Bound<'py, PyType>,
+    names: &[Bound<'py, PyString>; N],
+    values: [&Bound<'py, PyAny>; N],
+) -> PyResult<Bound<'py, PyAny>> {
+    let py = cls.py();
+    // SAFETY: `cls` is a live type and the GIL is held. PyType_GenericAlloc returns
+    // a new reference (or NULL with an exception set), and PyObject_GenericSetAttr
+    // is `object.__setattr__`.
+    let obj = unsafe {
+        Bound::from_owned_ptr_or_err(py, ffi::PyType_GenericAlloc(cls.as_type_ptr(), 0))?
+    };
+    for (name, value) in names.iter().zip(values) {
+        let rc =
+            unsafe { ffi::PyObject_GenericSetAttr(obj.as_ptr(), name.as_ptr(), value.as_ptr()) };
+        if rc != 0 {
+            return Err(PyErr::fetch(py));
+        }
+    }
+    Ok(obj)
+}
+
 /// Creates `pathspec.util.CheckResult` objects without running Python code.
 ///
 /// It is a frozen dataclass, so its `__init__` makes three calls to
@@ -216,28 +241,12 @@ impl<'py> ResultFactory<'py> {
         code: u8,
         index: i64,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let py = file.py();
         let (include, index) = match code {
             CODE_INCLUDE => (&self.include, self.ints[index as usize].as_any()),
             CODE_EXCLUDE => (&self.exclude, self.ints[index as usize].as_any()),
             _ => (&self.none, &self.none),
         };
-        // SAFETY: `cls` is a live type and the GIL is held. PyType_GenericAlloc
-        // returns a new reference (or NULL with an exception set), and
-        // PyObject_GenericSetAttr is `object.__setattr__`, which is what the
-        // dataclass itself uses.
-        let obj = unsafe {
-            Bound::from_owned_ptr_or_err(py, ffi::PyType_GenericAlloc(self.cls.as_type_ptr(), 0))?
-        };
-        for (name, value) in self.names.iter().zip([file, include, index]) {
-            let rc = unsafe {
-                ffi::PyObject_GenericSetAttr(obj.as_ptr(), name.as_ptr(), value.as_ptr())
-            };
-            if rc != 0 {
-                return Err(PyErr::fetch(py));
-            }
-        }
-        Ok(obj)
+        new_object(&self.cls, &self.names, [file, include, index])
     }
 }
 
@@ -349,6 +358,7 @@ fn _pathspec_rs(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(fast_translate, m)?)?;
     m.add_function(wrap_pyfunction!(set_parallel_min, m)?)?;
     m.add_function(wrap_pyfunction!(get_parallel_min, m)?)?;
+    m.add_function(wrap_pyfunction!(stat::directory_stats, m)?)?;
     m.add_function(wrap_pyfunction!(walk::set_walk_threads, m)?)?;
     m.add_function(wrap_pyfunction!(walk::get_walk_threads, m)?)?;
     m.add("CODE_FALLBACK", CODE_FALLBACK)?;

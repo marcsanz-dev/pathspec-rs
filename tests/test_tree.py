@@ -1,6 +1,6 @@
 """
-Tests for the directory walk: the results of `match_tree_files()` and
-`check_tree_files()` must be the same as pathspec's, in the same order and with the
+Tests for the directory walk: the results of `match_tree_files()`, `check_tree_files()`
+and `match_tree_entries()` must be the same as pathspec's, in the same order and with the
 same exceptions.
 """
 
@@ -10,11 +10,14 @@ import os
 import random
 import sys
 from pathlib import Path
+from stat import S_ISREG
 
 import pathspec
 import pytest
+from pathspec.util import TreeEntry
 
 import pathspec_rs
+from pathspec_rs import _walk
 
 LINES = ["*.log", "!keep.log", "build/", "/root.txt", "**/tmp/**", "ñ*"]
 WINDOWS = sys.platform == "win32"
@@ -40,20 +43,57 @@ def write(root: Path, *files: str) -> None:
 		(root / name).write_bytes(b"")
 
 
+STAT_FIELDS = [name for name in dir(os.stat_result) if name.startswith("st_")]
+
+
+def stat_fields(stat: os.stat_result) -> tuple:
+	"""
+	Every field. The access time is only compared for regular files: walking changes it
+	for directories (they are listed) and links (they are followed).
+	"""
+	assert type(stat) is os.stat_result
+	regular = S_ISREG(stat.st_mode)
+	hidden = tuple(getattr(stat, name) for name in STAT_FIELDS if regular or "atime" not in name)
+	return (tuple(stat)[:7], hidden, [type(value) for value in hidden])
+
+
+def plain(item):
+	"""A result as something that can be compared."""
+	if isinstance(item, str):
+		return item
+	if isinstance(item, TreeEntry):
+		assert type(item) is TreeEntry
+		return (item.path, item.name, stat_fields(item.stat(False)), stat_fields(item.stat(True)))
+	return (item.file, item.include, item.index)
+
+
 def collect(iterator_factory):
 	"""Everything that comes out, and the exception that ends it, if any."""
 	out = []
 	try:
 		for item in iterator_factory():
-			out.append(item if isinstance(item, str) else (item.file, item.include, item.index))
+			out.append(plain(item))
 	except Exception as e:  # noqa: BLE001
 		out.append((type(e).__name__, str(e)))
 	return out
 
 
+def settle(root) -> None:
+	"""
+	NTFS updates the dates in directory listings late, when each file is opened. Until
+	then, two consecutive walks (also of pathspec) can give different dates.
+	"""
+	if WINDOWS and isinstance(root, (str, Path)):
+		for directory, _, files in os.walk(root):
+			for path in (directory, *(os.path.join(directory, f) for f in files)):
+				if os.path.exists(path):
+					os.stat(path)
+
+
 def compare(root, lines=LINES, *, follow=(None, True, False)) -> list:
 	"""Compare every method and option. Returns the files that pathspec finds."""
 	files: list = []
+	settle(root)
 	for threads in (1, 8):
 		pathspec_rs.set_walk_threads(threads)
 		for ours, theirs in (
@@ -65,7 +105,8 @@ def compare(root, lines=LINES, *, follow=(None, True, False)) -> list:
 			for f in follow:
 				errors: dict = {"ours": [], "theirs": []}
 				for method, kw in (
-					("match_tree_files", {}), ("match_tree_files", {"negate": True}), ("check_tree_files", {}),
+					("match_tree_files", {}), ("match_tree_files", {"negate": True}),
+					("match_tree_entries", {}), ("match_tree_entries", {"negate": True}), ("check_tree_files", {}),
 				):
 					a = collect(lambda: getattr(ours, method)(root, errors["ours"].append, f, **kw))
 					b = collect(lambda: getattr(theirs, method)(root, errors["theirs"].append, f, **kw))
@@ -93,6 +134,56 @@ def test_plain_tree(tmp_path):
 	(tmp_path / "empty" / "inside").mkdir(parents=True)
 	assert len(compare(tmp_path)) == 13
 	assert len(compare(str(tmp_path) + os.sep)) == 13
+
+
+def test_file_metadata(tmp_path):
+	write(tmp_path, "a.log", "tool.exe", "read_only.txt", "old.txt", "future.txt", "very_old.txt", "d/link.txt")
+	with open(tmp_path / "big.bin", "wb") as f:
+		f.truncate(5 * 2**30)  # does not take up space where files can have holes
+		size = f.seek(0, os.SEEK_END)
+	os.utime(tmp_path / "a.log", ns=(1_700_000_000_123_456_700, 1_600_000_000_987_654_300))
+	os.utime(tmp_path / "old.txt", (1, 1))
+	os.utime(tmp_path / "future.txt", (7_000_000_000, 7_000_000_000))
+	os.utime(tmp_path / "very_old.txt", (-1_000_000_000.5, -1_000_000_000.5))
+	os.link(tmp_path / "a.log", tmp_path / "d" / "hard.log")
+	os.chmod(tmp_path / "read_only.txt", 0o444)
+	os.chmod(tmp_path / "tool.exe", 0o755)
+	compare(tmp_path)
+	spec = pathspec_rs.GitIgnoreSpec.from_lines(["*.bin", "d"])
+	big, folder = sorted(spec.match_tree_entries(tmp_path), key=lambda e: e.path)[:2]
+	assert (big.stat().st_size, big.is_file(), big.is_dir()) == (size, True, False)
+	assert (folder.name, folder.is_dir()) == ("d", True)
+	os.chmod(tmp_path / "read_only.txt", 0o644)
+
+
+def test_our_stat_results_are_used():
+	"""If this fails, `match_tree_entries()` works, but with the speed of pathspec."""
+	assert _walk.stats_are_exact()
+
+
+def test_if_stat_results_were_different(tmp_path, monkeypatch):
+	write(tmp_path, "a.log", "d/b.log")
+	monkeypatch.setattr(_walk, "stats_are_exact", lambda: False)
+	monkeypatch.setattr(_walk, "Walker", None)
+	spec = pathspec_rs.GitIgnoreSpec.from_lines(LINES)
+	assert sorted(e.name for e in spec.match_tree_entries(tmp_path)) == ["a.log", "b.log"]
+
+
+def test_directory_that_can_only_be_listed(tmp_path):
+	"""The names can be read, but not the metadata: `on_error` is called for each one."""
+	if WINDOWS or os.geteuid() == 0:
+		pytest.skip("permissions do not apply here")
+	write(tmp_path, "a.log", "d/x.log", "d/y.log", "z.log")
+	os.chmod(tmp_path / "d", 0o400)
+	errors: list = []
+	try:
+		compare(tmp_path)
+		spec = pathspec_rs.GitIgnoreSpec.from_lines(LINES)
+		names = {e.name for e in spec.match_tree_entries(tmp_path, errors.append)}
+	finally:
+		os.chmod(tmp_path / "d", 0o700)
+	assert names == {"a.log", "z.log"}
+	assert [type(e) for e in errors] == [PermissionError] * 2
 
 
 def test_other_ways_to_give_the_root(tmp_path, monkeypatch):
@@ -220,12 +311,16 @@ def test_deleting_the_results_while_walking(tmp_path):
 	assert not [f for _, _, files in os.walk(tmp_path) for f in files]
 
 
-def test_subclass_with_its_own_match_files(tmp_path):
+def test_subclass_with_its_own_methods(tmp_path):
 	class Loud(pathspec_rs.GitIgnoreSpec):
 		def match_files(self, files, separators=None, *, negate=None):
 			return (f.upper() for f in super().match_files(files, separators, negate=negate))
+
+		def match_entries(self, entries, separators=None, *, negate=None):
+			return (e.name.upper() for e in super().match_entries(entries, separators, negate=negate))
 	write(tmp_path, "a.log")
 	assert list(Loud.from_lines(LINES).match_tree_files(tmp_path)) == ["A.LOG"]
+	assert list(Loud.from_lines(LINES).match_tree_entries(tmp_path)) == ["A.LOG"]
 
 
 @pytest.mark.parametrize("seed", range(12))

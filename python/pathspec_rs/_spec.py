@@ -20,7 +20,7 @@ import pathspec
 from pathspec.patterns.gitignore.basic import GitIgnoreBasicPattern
 from pathspec.patterns.gitignore.spec import GitIgnoreSpecPattern
 from pathspec.util import (
-	NORMALIZE_PATH_SEPS, CheckResult, _is_iterable, lookup_pattern, normalize_file)
+	NORMALIZE_PATH_SEPS, CheckResult, TreeEntry, _is_iterable, lookup_pattern, normalize_file)
 
 from ._backend import RustBackend
 from ._pathspec_rs import CODE_FALLBACK
@@ -190,13 +190,18 @@ class _RustMixin:
 				raise error
 
 	def _walk_tree(self, mode, root, on_error, follow_links, filter_files):
-		"""The results for a tree walked by Rust, or None if pathspec has to do it."""
+		"""
+		The results for a tree walked by Rust, or None if pathspec has to do it. *mode*
+		is one of the constants of `_walk.py`, which is not imported until it is needed.
+		"""
 		backend = self._rust()
 		if backend is None:
 			return None
 		if on_error is not None and not callable(on_error):
 			raise TypeError(f"on_error:{on_error!r} is not callable.")
-		from ._walk import TreeWalk, is_utf8
+		from ._walk import CHECK, TreeWalk, is_utf8, stats_are_exact
+		if mode > CHECK and not stats_are_exact():
+			return None
 		root = os.path.abspath(root)
 		if not is_utf8(root):
 			return None
@@ -211,6 +216,16 @@ class _RustMixin:
 				lambda files: self.match_files(files, negate=negate))
 		if results is None:
 			results = super().match_tree_files(root, on_error, follow_links, negate=negate)  # type: ignore[misc]
+		yield from results
+
+	def match_tree_entries(self, root, on_error=None, follow_links=None, *, negate=None) -> Iterator[TreeEntry]:
+		results = None
+		if type(self).match_entries is _RustMixin.match_entries:
+			results = self._walk_tree(
+				4 if negate else 3, root, on_error, follow_links,
+				lambda entries: self.match_entries(entries, negate=negate))
+		if results is None:
+			results = super().match_tree_entries(root, on_error, follow_links, negate=negate)  # type: ignore[misc]
 		yield from results
 
 	def check_tree_files(self, root, on_error=None, follow_links=None) -> Iterator[CheckResult]:

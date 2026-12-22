@@ -1,7 +1,10 @@
 """
 Benchmark of `match_tree_files()`: walking a directory tree and filtering it.
 
-    python bench/tree.py DIR [DIR ...] [--rounds 5] [--json out.json]
+    python bench/tree.py DIR [DIR ...] [--entries] [--rounds 5] [--json out.json]
+
+With --entries it measures `match_tree_entries()`, which also returns the directories
+and the metadata of everything.
 
 Each DIR must have a .gitignore. The variants are interleaved, so that a busy moment
 of the machine does not favour any of them, and all of them must return the same
@@ -27,8 +30,13 @@ import pathspec_rs
 THREADS = (1, 2, 4, 8)
 
 
-def variants(lines: list[str], root: str) -> dict:
+def variants(lines: list[str], root: str, entries: bool) -> dict:
 	"""name -> (function that returns the list of files, slow?)"""
+	def run_spec(spec) -> list[str]:
+		if entries:
+			return [e.path for e in spec.match_tree_entries(root, negate=True)]
+		return list(spec.match_tree_files(root, negate=True))
+	walk = util.iter_tree_entries if entries else util.iter_tree_files
 	out = {}
 	for backend in ("simple", "re2", "hyperscan"):
 		try:
@@ -36,22 +44,24 @@ def variants(lines: list[str], root: str) -> dict:
 		except Exception as e:  # noqa: BLE001
 			print(f"  ({backend} is not available: {e})")
 			continue
-		out[f"pathspec {backend}"] = (lambda s=spec: list(s.match_tree_files(root, negate=True)), True)
+		out[f"pathspec {backend}"] = (lambda s=spec: run_spec(s), True)
 	ours = pathspec_rs.GitIgnoreSpec.from_lines(lines)
-	out["pathspec's walk + Rust filter"] = (
-		lambda: list(ours.match_files(util.iter_tree_files(root), negate=True)), True)
+	if not entries:
+		out["pathspec's walk + Rust filter"] = (
+			lambda: list(ours.match_files(walk(root), negate=True)), True)
 	for n in THREADS:
 		def run(n=n):
 			pathspec_rs.set_walk_threads(n)
-			return list(ours.match_tree_files(root, negate=True))
+			return run_spec(ours)
 		out[f"pathspec-rs, {n} thread{'s' * (n > 1)}"] = (run, False)
 
 	def first():
 		pathspec_rs.set_walk_threads(0)
-		next(ours.match_tree_files(root, negate=True), None)
+		method = ours.match_tree_entries if entries else ours.match_tree_files
+		next(method(root, negate=True), None)
 	out["pathspec-rs, first result only"] = (first, False)
 	# For reference: what it costs just to list the tree.
-	out["(only pathspec's walk)"] = (lambda: [None for _ in util.iter_tree_files(root)] and None, True)
+	out["(only pathspec's walk)"] = (lambda: [None for _ in walk(root)] and None, True)
 	out["(only os.walk)"] = (lambda: [f for _, _, files in os.walk(root) for f in files] and None, True)
 	return out
 
@@ -60,13 +70,14 @@ def main() -> None:
 	ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 	ap.add_argument("dirs", nargs="+", type=Path)
 	ap.add_argument("--rounds", type=int, default=5)
+	ap.add_argument("--entries", action="store_true", help="measure match_tree_entries()")
 	ap.add_argument("--json", type=Path)
 	args = ap.parse_args()
 	report: dict = {"python": platform.python_version(), "system": platform.platform(), "trees": {}}
 	print(f"{report['system']} | Python {report['python']} | pathspec {pathspec.__version__}")
 	for root in args.dirs:
 		lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
-		runs = variants(lines, str(root))
+		runs = variants(lines, str(root), args.entries)
 		n_files = len(list(util.iter_tree_files(str(root))))  # also warms up the cache
 		samples: dict = {name: [] for name in runs}
 		expected = None

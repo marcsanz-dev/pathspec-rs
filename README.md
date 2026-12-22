@@ -46,6 +46,22 @@ Real repositories with their own root `.gitignore`. Milliseconds, lower is bette
 That is 15 to 82 times faster than the default backend, and 4 to 15 times faster than
 the best optional one (3 to 4 times with a single thread).
 
+### The same, with the metadata of every file
+
+`match_tree_entries(root, negate=True)` also returns the folders, and size, dates and
+permissions of everything:
+
+| | simple | re2 | hyperscan | **pathspec-rs** | 1 thread |
+|---|---:|---:|---:|---:|---:|
+| Windows: netbox + venv | 1998 | 1415 | 1425 | **95** | 387 |
+| Windows: kubernetes | 1406 | 922 | 949 | **120** | 302 |
+| Windows: pytorch | 1845 | 285 | 272 | **48** | 102 |
+| Linux: linux | 2841 | 533 | 514 | **171** | 300 |
+| Linux: netbox + venv | 976 | 522 | 549 | **64** | 173 |
+| Linux: next.js | 1273 | 604 | 605 | **130** | 238 |
+| Linux: kubernetes | 704 | 282 | 282 | **72** | 128 |
+| Linux: pytorch | 1353 | 119 | 119 | **43** | 67 |
+
 ### Filtering a list of paths
 
 `match_files` / `check_files`, best of 9 (Windows):
@@ -93,13 +109,16 @@ Try it on your own repository: `python bench/tree.py path/to/repo` and
    parser and is translated node by node.
 3. All patterns are compiled into a single automaton, and paths are matched in
    batches (in parallel, without the GIL, for large lists).
-4. `match_tree_files` and `check_tree_files` read several folders ahead in parallel
+4. The methods that walk a tree (`match_tree_files`, `check_tree_files` and
+   `match_tree_entries`) read several folders ahead in parallel
    (up to 8 threads; see `set_walk_threads`) and match each file where it is found, so
    a path that is not returned never becomes a Python object. Results still come out
    lazily and in the same order. pathspec also resolves the real path of every folder
    to detect link cycles, which is most of what its walk costs; here that is only done
    where a cycle is possible, below a link. Links, junctions, unreadable folders and
    names that are not valid Unicode are handed back to Python, in their place.
+   `os.stat_result` objects are also created in Rust; the first time, they are compared
+   with Python's, and pathspec's own code is used if they are not identical.
 5. `re.compile` is deferred until somebody asks for `pattern.regex`, and the
    `CheckResult` objects are built directly from Rust.
 
@@ -119,7 +138,8 @@ differential:
 
 - pathspec's **own test suite** (197 tests), unmodified, in four configurations.
 - The directory walk is compared with pathspec's on random and hand-made trees: links,
-  cycles, junctions, long paths, missing permissions, names that are not UTF-8.
+  cycles, junctions, long paths, missing permissions, names that are not UTF-8. For
+  entries, every field of the metadata is compared.
 - **29 million** path checks: the `.gitignore` of 11 large repositories and 1,552
   real-world `.gitignore` files, with no differences.
 - Random patterns and paths, compared with pathspec on every CI run.
@@ -136,8 +156,6 @@ scripts/test-linux.sh          # Docker: glibc and musl, Python 3.10 to 3.15
 
 ## Limitations
 
-- `match_tree_entries` still uses pathspec's walk, because it returns a stat result for
-  every entry; only its filter is faster.
 - It matches **pathspec's** behaviour, including the cases where pathspec differs
   from git.
 - It relies on pathspec's private backend interface, so it is pinned to

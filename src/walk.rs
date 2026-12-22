@@ -1,7 +1,8 @@
-//! Directory walking for `match_tree_files()` and `check_tree_files()`.
+//! Directory walking for `match_tree_files()`, `check_tree_files()` and
+//! `match_tree_entries()`.
 //!
-//! Produces exactly the files that `pathspec.util.iter_tree_files()` yields, in
-//! the same order, but reads several directories ahead in parallel and matches
+//! Produces exactly the files that `pathspec.util.iter_tree_files()` yields (or the
+//! files and directories of `iter_tree_entries()`), in the same order, but reads several directories ahead in parallel and matches
 //! each file where it is found, so a path that is not going to be returned never
 //! becomes a Python object.
 //!
@@ -17,17 +18,20 @@
 //! followed link (when `ancestors` is not empty).
 
 use std::ffi::OsString;
+use std::fs::Metadata;
 use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR, PathBuf};
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyString, PyType};
 use rayon::prelude::*;
 
 use crate::pool::SharedPool;
-use crate::{CODE_EXCLUDE, CODE_INCLUDE, CODE_NONE, Matcher, ResultFactory};
+use crate::stat::stat_result;
+use crate::{CODE_INCLUDE, Matcher, ResultFactory, new_object};
 
 /// How many directories may be read ahead at once. Starts at 1 and doubles, so
 /// that taking only the first results does not scan the whole tree.
@@ -70,8 +74,16 @@ enum Mode {
     Check,
 }
 
-/// A matched file: path relative to the root (with '/'), code and pattern index.
-type Hit = (String, u8, i64);
+/// A result.
+struct Hit {
+    /// Relative to the root, with '/'.
+    path: String,
+    code: u8,
+    /// Index of the pattern.
+    index: i64,
+    /// Only when walking entries.
+    metadata: Option<Box<Metadata>>,
+}
 
 /// Something Python has to resolve.
 enum Special {
@@ -94,6 +106,8 @@ pub struct Walker {
     matcher: Py<Matcher>,
     root: PathBuf,
     mode: Mode,
+    /// Return `TreeEntry` objects, also for directories.
+    entries: bool,
     /// Directory where this walk starts, relative to the root.
     start: String,
     /// Real path of `start`.
@@ -129,6 +143,11 @@ fn is_reparse_point(entry: &std::fs::DirEntry) -> std::io::Result<bool> {
 #[cfg(not(windows))]
 fn is_reparse_point(_: &std::fs::DirEntry) -> std::io::Result<bool> {
     Ok(false)
+}
+
+/// Takes the accumulated files as a node, if there are any.
+fn take(files: &mut Vec<Hit>) -> Option<Node> {
+    (!files.is_empty()).then(|| Node::Files(std::mem::take(files)))
 }
 
 impl Walker {
@@ -171,34 +190,49 @@ impl Walker {
                 return by_python();
             };
             let name = entry.file_name();
-            let kind = entry.file_type();
-            let node = match (name.to_str(), kind, is_reparse_point(&entry)) {
-                (Some(name), Ok(kind), Ok(false)) if kind.is_file() => {
+            let special = |name| Node::Special(Special::Entry { dir: dir.to_owned(), name });
+            let mut node = None;
+            match (name.to_str(), entry.file_type(), is_reparse_point(&entry)) {
+                (Some(name), Ok(kind), Ok(false)) if !kind.is_symlink() => {
                     let path = join(dir, name);
-                    let (code, index) = matcher.code(Some(&path));
-                    let wanted = match self.mode {
-                        Mode::Match => code == CODE_INCLUDE,
-                        Mode::Negate => code != CODE_INCLUDE,
-                        Mode::Check => true,
+                    // pathspec reads the metadata of everything, and reports the errors.
+                    let metadata = match self.entries.then(|| entry.metadata()).transpose() {
+                        Ok(metadata) => metadata.map(Box::new),
+                        Err(_) => {
+                            nodes.extend(take(&mut files));
+                            nodes.push(special(name.into()));
+                            continue;
+                        }
                     };
-                    if wanted {
-                        files.push((path, code, index));
+                    if kind.is_dir() && !self.entries {
+                        nodes.extend(take(&mut files));
+                        nodes.push(Node::Dir(path));
+                        continue;
                     }
-                    continue;
+                    if kind.is_dir() {
+                        node = Some(Node::Dir(path.clone()));
+                    }
+                    // Sockets, devices...: pathspec does not return them.
+                    if kind.is_file() || kind.is_dir() {
+                        let (code, index) = matcher.code(Some(&path));
+                        let wanted = match self.mode {
+                            Mode::Match => code == CODE_INCLUDE,
+                            Mode::Negate => code != CODE_INCLUDE,
+                            Mode::Check => true,
+                        };
+                        if wanted {
+                            files.push(Hit { path, code, index, metadata });
+                        }
+                    }
                 }
-                (Some(name), Ok(kind), Ok(false)) if kind.is_dir() => Node::Dir(join(dir, name)),
-                // Sockets, devices...: pathspec does not return them.
-                (Some(_), Ok(kind), Ok(false)) if !kind.is_symlink() => continue,
-                _ => Node::Special(Special::Entry { dir: dir.to_owned(), name }),
-            };
-            if !files.is_empty() {
-                nodes.push(Node::Files(std::mem::take(&mut files)));
+                _ => node = Some(special(name)),
             }
-            nodes.push(node);
+            if let Some(node) = node {
+                nodes.extend(take(&mut files));
+                nodes.push(node);
+            }
         }
-        if !files.is_empty() {
-            nodes.push(Node::Files(files));
-        }
+        nodes.extend(take(&mut files));
         nodes
     }
 
@@ -238,7 +272,8 @@ impl Walker {
 
 #[pymethods]
 impl Walker {
-    /// `mode`: 0 = matching files, 1 = files that do not match, 2 = check all.
+    /// `mode`: 0 = matching files, 1 = files that do not match, 2 = check all files,
+    /// 3 = matching entries, 4 = entries that do not match.
     #[new]
     fn new(
         matcher: Py<Matcher>,
@@ -253,10 +288,11 @@ impl Walker {
             matcher,
             root,
             mode: match mode {
-                0 => Mode::Match,
-                1 => Mode::Negate,
+                0 | 3 => Mode::Match,
+                1 | 4 => Mode::Negate,
                 _ => Mode::Check,
             },
+            entries: mode >= 3,
             stack: vec![Node::Dir(start.clone())],
             start,
             real_start,
@@ -267,8 +303,8 @@ impl Walker {
 
     /// Returns `(files, special)` or `None` at the end of the walk.
     ///
-    /// `files` are the next results: paths, or instances of `result_type` when
-    /// checking. `special` is what comes right after them, if Python has to
+    /// `files` are the next results: paths, or instances of `result_type`, which must
+    /// be `CheckResult` when checking and `TreeEntry` when walking entries. `special` is what comes right after them, if Python has to
     /// resolve it: `("entry", dir, name)`, `("directory", dir)` or
     /// `("cycle", real, first, second)`.
     #[allow(clippy::type_complexity)]
@@ -302,18 +338,31 @@ impl Walker {
             }
         }
 
-        let paths = hits.iter().map(|(path, ..)| PyString::new(py, &native(path)));
-        let files = if self.mode == Mode::Check {
-            let factory = ResultFactory::new(py, result_type, self.matcher.get());
-            let mut out = Vec::with_capacity(hits.len());
-            for (path, &(_, code, index)) in paths.zip(&hits) {
-                debug_assert!(matches!(code, CODE_NONE | CODE_INCLUDE | CODE_EXCLUDE));
-                out.push(factory.create(path.as_any(), code, index)?);
+        let mut out = Vec::with_capacity(hits.len());
+        if self.entries {
+            let names = [
+                intern!(py, "name").clone(),
+                intern!(py, "path").clone(),
+                intern!(py, "_lstat").clone(),
+                intern!(py, "_stat").clone(),
+            ];
+            for hit in &hits {
+                let name = hit.path.rsplit('/').next().unwrap_or(&hit.path);
+                let metadata = hit.metadata.as_deref().expect("read for every entry");
+                let stat = stat_result(py, metadata)?;
+                let (name, path) = (PyString::new(py, name), PyString::new(py, &native(&hit.path)));
+                out.push(new_object(result_type, &names, [&name, &path, &stat, &stat])?);
             }
-            PyList::new(py, out)?
+        } else if self.mode == Mode::Check {
+            let factory = ResultFactory::new(py, result_type, self.matcher.get());
+            for hit in &hits {
+                let path = PyString::new(py, &native(&hit.path));
+                out.push(factory.create(path.as_any(), hit.code, hit.index)?);
+            }
         } else {
-            PyList::new(py, paths.collect::<Vec<_>>())?
-        };
+            out.extend(hits.iter().map(|hit| PyString::new(py, &native(&hit.path)).into_any()));
+        }
+        let files = PyList::new(py, out)?;
         let special = match special {
             None => None,
             Some(Special::Entry { dir, name }) => {
