@@ -4,6 +4,10 @@ name: Bench
 
 on:
   workflow_dispatch:
+    inputs:
+      system:
+        type: choice
+        options: [all, linux, macos, windows]
 
 permissions:
   contents: read
@@ -14,6 +18,7 @@ env:
 
 jobs:
   linux:
+    if: contains(fromJSON('["all", "linux"]'), inputs.system)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -52,6 +57,7 @@ jobs:
           python bench/conditions.py /mnt/smb --rounds 5 --label "Linux, SMB drive 0.5 ms away, nothing in cache" --before "sync; sudo umount /mnt/smb; $mount"
 
   macos:
+    if: contains(fromJSON('["all", "macos"]'), inputs.system)
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -64,12 +70,25 @@ jobs:
           sysctl -n machdep.cpu.brand_string
           # Unmounting the disk image empties its cache; `purge` does not.
           hdiutil create -quiet -size 3g -fs APFS -volname bench /tmp/bench.dmg
-          hdiutil attach -quiet /tmp/bench.dmg
+          cat > /tmp/remount.sh <<'END'
+          for i in $(seq 10); do
+            [ -d /Volumes/bench ] || break
+            hdiutil detach -force /Volumes/bench || sleep 1
+          done
+          sudo purge
+          for i in $(seq 10); do
+            hdiutil attach -nobrowse /tmp/bench.dmg && break
+            sleep 1
+          done
+          test -d /Volumes/bench
+          END
+          bash /tmp/remount.sh
           git clone -q --depth 1 -b "$TAG" "$REPO" /Volumes/bench/tree
       - run: python bench/conditions.py /Volumes/bench/tree --label "macOS, warm"
-      - run: python bench/conditions.py /Volumes/bench/tree --rounds 5 --label "macOS, disk cache empty" --before "(hdiutil detach -quiet /Volumes/bench || (sleep 2; hdiutil detach -quiet -force /Volumes/bench)) && sudo purge && hdiutil attach -quiet /tmp/bench.dmg"
+      - run: python bench/conditions.py /Volumes/bench/tree --rounds 5 --label "macOS, disk cache empty" --before "bash /tmp/remount.sh"
 
   windows:
+    if: contains(fromJSON('["all", "windows"]'), inputs.system)
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
