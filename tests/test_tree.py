@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import os
 import random
+import subprocess
 import sys
 from pathlib import Path
-from stat import S_ISREG
+from stat import FILE_ATTRIBUTE_REPARSE_POINT, S_ISREG
 
 import pathspec
 import pytest
@@ -83,11 +84,16 @@ def settle(root) -> None:
 	NTFS updates the dates in directory listings late, when each file is opened. Until
 	then, two consecutive walks (also of pathspec) can give different dates.
 	"""
-	if WINDOWS and isinstance(root, (str, Path)):
-		for directory, _, files in os.walk(root):
-			for path in (directory, *(os.path.join(directory, f) for f in files)):
-				if os.path.exists(path):
-					os.stat(path)
+	if not WINDOWS or not isinstance(root, (str, Path)) or not os.path.isdir(root):
+		return
+	os.stat(root)
+	for entry in list(os.scandir(root)):
+		# Not os.walk(): it follows junctions, and never ends if there is a cycle.
+		if entry.stat(follow_symlinks=False).st_file_attributes & FILE_ATTRIBUTE_REPARSE_POINT:
+			continue
+		os.stat(entry.path)
+		if entry.is_dir():
+			settle(entry.path)
 
 
 def compare(root, lines=LINES, *, follow=(None, True, False)) -> list:
@@ -139,7 +145,9 @@ def test_plain_tree(tmp_path):
 def test_file_metadata(tmp_path):
 	write(tmp_path, "a.log", "tool.exe", "read_only.txt", "old.txt", "future.txt", "very_old.txt", "d/link.txt")
 	with open(tmp_path / "big.bin", "wb") as f:
-		f.truncate(5 * 2**30)  # does not take up space where files can have holes
+		if WINDOWS:  # a file with holes, as on other systems: it does not take up space
+			subprocess.run(["fsutil", "sparse", "setflag", f.name], check=False, capture_output=True)
+		f.truncate(5 * 2**30)
 		size = f.seek(0, os.SEEK_END)
 	os.utime(tmp_path / "a.log", ns=(1_700_000_000_123_456_700, 1_600_000_000_987_654_300))
 	os.utime(tmp_path / "old.txt", (1, 1))
