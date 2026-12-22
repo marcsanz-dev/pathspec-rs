@@ -46,6 +46,45 @@ Real repositories with their own root `.gitignore`. Milliseconds, lower is bette
 That is 15 to 82 times faster than the default backend, and 4 to 15 times faster than
 the best optional one (3 to 4 times with a single thread).
 
+These were measured with 8 threads. The default is now 16, which is as fast or faster.
+
+### On other machines, with a cold disk and on network drives
+
+GitHub's virtual machines, walking kubernetes v1.34.0 (27,700 files). Median of 4 to 7
+runs, each one in a new process:
+
+| | simple | re2 | hyperscan | **pathspec-rs** | against the best |
+|---|---:|---:|---:|---:|---:|
+| Linux, 2 CPUs | 835 | 298 | 381 | **74** | 4.0x |
+| Linux, disk cache empty | 1865 | 1316 | 1409 | **614** | 2.1x |
+| Linux, NFS drive, 0.5 ms of latency | 12987 | 12391 | 12486 | **1899** | 6.5x |
+| Linux, SMB drive, 0.5 ms of latency | 13525 | 12949 | 13102 | **3994** | 3.2x |
+| Windows, 2 CPUs | 761 | 456 | 542 | **100** | 4.6x |
+| Windows, disk cache empty | 2781 | 2434 | 2533 | **1795** | 1.4x |
+| Windows, SMB drive, local | 4638 | 4321 | 4457 | **1177** | 3.7x |
+| macOS, M2 Pro, 5 CPUs | 556 | 245 | 322 | **58** | 4.2x |
+| macOS, disk cache empty | 1089 | 549 | 627 | **267** | 2.1x |
+
+**With a cold disk the gain is much smaller**, because most of the time goes on waiting
+for it. The network drives are real NFS and SMB, but served by the same machine; on Linux
+the latency is added with `tc netem`. All of it can be repeated with the
+[`Bench`](.github/workflows/bench.yml) workflow.
+
+### Compared with rignore
+
+[`rignore`](https://pypi.org/project/rignore/) is also written in Rust (on ripgrep's
+`ignore` crate), with its own API. It does not enter ignored folders; pathspec does, and
+so does this library, because the results have to be the same. Windows, ms, same files
+returned by both:
+
+| | kubernetes | pytorch | next.js | netbox + venv |
+|---|---:|---:|---:|---:|
+| rignore 0.7 (`walk`, 1 thread) | 489 | 169 | 1213 | **43** |
+| **pathspec-rs** | **75** | **47** | **188** | 86 |
+
+If you are starting from scratch and most of your tree is ignored, rignore may suit you
+better. If you already use pathspec, this is the one that does not change anything.
+
 ### The same, with the metadata of every file
 
 `match_tree_entries(root, negate=True)` also returns the folders, and size, dates and
@@ -75,6 +114,16 @@ permissions of everything:
 | kubernetes | 32,120 | 129 | 404 / 421 | 34 / 46 | 27 / 39 | **5.9 / 9.0** |
 | pytorch | 22,284 | 412 | 1535 / 1602 | 25 / 33 | 19 / 27 | **4.2 / 6.3** |
 
+### One path at a time
+
+Microseconds per call, kubernetes (Windows):
+
+| | simple | re2 | hyperscan | **pathspec-rs** |
+|---|---:|---:|---:|---:|
+| `match_file(str)` | 12.9 | 1.11 | 0.88 | **0.22** |
+| `match_file(Path)` | 13.3 | 1.29 | 1.03 | **0.35** |
+| `check_file(str)` | 13.4 | 1.45 | 1.23 | **0.36** |
+
 ### Creating the spec, in a fresh process
 
 | `.gitignore` | simple | re2 | hyperscan | **pathspec-rs** |
@@ -95,7 +144,7 @@ for a process that only checks a handful of files the total time is about the sa
   it on the slow ones, which makes everything slower and flatters pathspec-rs, because
   the other backends use a single thread.
 - The trees have the real folders and names but empty files, and were already in the
-  file system cache. **A cold cache or a network drive has not been measured.**
+  file system cache.
 
 Try it on your own repository: `python bench/tree.py path/to/repo` and
 `python bench/compare.py path/to/repo`.
@@ -111,7 +160,7 @@ Try it on your own repository: `python bench/tree.py path/to/repo` and
    batches (in parallel, without the GIL, for large lists).
 4. The methods that walk a tree (`match_tree_files`, `check_tree_files` and
    `match_tree_entries`) read several folders ahead in parallel
-   (up to 8 threads; see `set_walk_threads`) and match each file where it is found, so
+   (16 threads; see `set_walk_threads`) and match each file where it is found, so
    a path that is not returned never becomes a Python object. Results still come out
    lazily and in the same order. pathspec also resolves the real path of every folder
    to detect link cycles, which is most of what its walk costs; here that is only done
@@ -152,7 +201,9 @@ differential:
 - **748 public repositories**: each of their 12,246 `.gitignore` files against the
   files below it and against paths made up to match its patterns. 12 million checks,
   587,000 of them ignored paths, with no differences.
-@@TREES@@- 29 million more checks that combine 11 large repositories with 1,552 `.gitignore` files.
+- The same 748, rebuilt on disk with their 5,209 real symbolic links and walked by both:
+  15 million results, no differences, and nothing had to be left to pathspec.
+- 29 million more checks that combine 11 large repositories with 1,552 `.gitignore` files.
 - Random patterns and paths, compared with pathspec on every CI run.
 - 948 hand-written edge cases, included in this repository.
 
