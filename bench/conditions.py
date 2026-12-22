@@ -27,11 +27,13 @@ LIBRARIES = {
 	"pathspec + hyperscan": "hyperscan",
 	"pathspec-rs": "rust",
 }
+THREADS = (1, 2, 4, 8, 16, 32)
 
 
 def child(backend: str, tree: str) -> None:
-	if backend == "rust":
+	if backend.startswith("rust"):
 		import pathspec_rs as library
+		library.set_walk_threads(int(backend[4:] or 0))
 		kw = {}
 	else:
 		import pathspec as library
@@ -53,7 +55,10 @@ def main() -> int:
 	ap.add_argument("--label", default="warm")
 	ap.add_argument("--before", default="")
 	ap.add_argument("--rounds", type=int, default=7)
+	ap.add_argument("--threads", action="store_true", help="also try pathspec-rs with several numbers of threads")
 	args = ap.parse_args()
+	if args.threads:
+		LIBRARIES.update({f"pathspec-rs, {n} threads": f"rust{n}" for n in THREADS})
 	sys.stdout.reconfigure(encoding="utf-8")
 
 	def run(backend: str) -> dict:
