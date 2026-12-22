@@ -100,7 +100,7 @@ def compare(root, lines=LINES, *, follow=(None, True, False)) -> list:
 	"""Compare every method and option. Returns the files that pathspec finds."""
 	files: list = []
 	settle(root)
-	for threads in (1, 8):
+	for threads in (1, 16):
 		pathspec_rs.set_walk_threads(threads)
 		for ours, theirs in (
 			(pathspec_rs.GitIgnoreSpec.from_lines(lines), pathspec.GitIgnoreSpec.from_lines(lines, backend="simple")),
@@ -129,7 +129,7 @@ def restore_threads():
 
 
 def test_number_of_threads():
-	assert 1 <= pathspec_rs.get_walk_threads() <= 8  # automatic
+	assert pathspec_rs.get_walk_threads() == 16  # automatic
 	pathspec_rs.set_walk_threads(3)
 	assert pathspec_rs.get_walk_threads() == 3
 

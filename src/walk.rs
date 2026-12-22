@@ -19,8 +19,8 @@
 use std::ffi::OsString;
 use std::fs::Metadata;
 use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR, Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, OnceLock};
 
 use pyo3::intern;
 use pyo3::prelude::*;
@@ -36,9 +36,10 @@ use crate::{CODE_INCLUDE, Matcher, ResultFactory, new_object};
 const MAX_READ_AHEAD: usize = 256;
 /// Threads that read directories; 0 = automatic.
 static WALK_THREADS: AtomicUsize = AtomicUsize::new(0);
-/// Automatic: as many as processors, up to this number. The gain from 4 to 8 threads
-/// is already smaller than from 2 to 4.
-const MAX_AUTO_THREADS: usize = 8;
+/// Automatic. It does not depend on the number of processors because most of the time
+/// is spent waiting for the disk or the network: with 2 processors, 16 threads walk a
+/// network drive 4 times faster than 2, and a tree that is in memory just as fast.
+const AUTO_THREADS: usize = 16;
 
 /// Sets how many threads read directories. 1 = no extra threads, 0 = automatic.
 #[pyfunction]
@@ -49,11 +50,8 @@ pub fn set_walk_threads(n: usize) {
 /// How many threads read directories (the actual number, also if it is automatic).
 #[pyfunction]
 pub fn get_walk_threads() -> usize {
-    static AUTO: OnceLock<usize> = OnceLock::new();
     match WALK_THREADS.load(Ordering::Relaxed) {
-        0 => *AUTO.get_or_init(|| {
-            std::thread::available_parallelism().map_or(1, |n| n.get()).min(MAX_AUTO_THREADS)
-        }),
+        0 => AUTO_THREADS,
         n => n,
     }
 }
@@ -75,7 +73,7 @@ fn long_paths_enabled() -> bool {
     }
     const DLL: &CStr = c"ntdll.dll";
     const FUNCTION: &CStr = c"RtlAreLongPathsEnabled";
-    static ENABLED: OnceLock<bool> = OnceLock::new();
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     // SAFETY: ntdll is loaded in every process, and the function, which only exists
     // since Windows 10 1607, takes nothing and returns a BOOLEAN.
     *ENABLED.get_or_init(|| unsafe {

@@ -27,7 +27,7 @@ from pathspec import util
 
 import pathspec_rs
 
-THREADS = (1, 2, 4, 8)
+THREADS = (1, 2, 4, 8, 16)
 
 
 def variants(lines: list[str], root: str, entries: bool) -> dict:

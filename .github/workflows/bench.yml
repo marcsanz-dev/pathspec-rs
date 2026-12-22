@@ -25,8 +25,8 @@ jobs:
       - run: |
           lscpu | grep -E "Model name|^CPU\(s\)"; df -T / | tail -1
           git clone -q --depth 1 -b "$TAG" "$REPO" /tmp/tree
-      - run: python bench/conditions.py --threads /tmp/tree --label "Linux, warm"
-      - run: python bench/conditions.py --threads /tmp/tree --label "Linux, disk cache empty" --before "sync; echo 3 | sudo tee /proc/sys/vm/drop_caches"
+      - run: python bench/conditions.py /tmp/tree --label "Linux, warm"
+      - run: python bench/conditions.py /tmp/tree --label "Linux, disk cache empty" --before "sync; echo 3 | sudo tee /proc/sys/vm/drop_caches"
       - name: Prepare the network drives
         run: |
           sudo apt-get update -qq
@@ -44,12 +44,12 @@ jobs:
         run: |
           mount="sudo mount -t nfs4 -o ro 127.0.0.1:/tmp/tree /mnt/nfs"
           $mount
-          python bench/conditions.py --threads /mnt/nfs --rounds 5 --label "Linux, NFS drive 0.5 ms away, nothing in cache" --before "sync; sudo umount /mnt/nfs; $mount"
+          python bench/conditions.py /mnt/nfs --rounds 5 --label "Linux, NFS drive 0.5 ms away, nothing in cache" --before "sync; sudo umount /mnt/nfs; $mount"
       - name: SMB
         run: |
           mount="sudo mount -t cifs -o ro,guest,vers=3.1.1 //127.0.0.1/tree /mnt/smb"
           $mount
-          python bench/conditions.py --threads /mnt/smb --rounds 5 --label "Linux, SMB drive 0.5 ms away, nothing in cache" --before "sync; sudo umount /mnt/smb; $mount"
+          python bench/conditions.py /mnt/smb --rounds 5 --label "Linux, SMB drive 0.5 ms away, nothing in cache" --before "sync; sudo umount /mnt/smb; $mount"
 
   macos:
     runs-on: macos-latest
@@ -66,8 +66,8 @@ jobs:
           hdiutil create -quiet -size 3g -fs APFS -volname bench /tmp/bench.dmg
           hdiutil attach -quiet /tmp/bench.dmg
           git clone -q --depth 1 -b "$TAG" "$REPO" /Volumes/bench/tree
-      - run: python bench/conditions.py --threads /Volumes/bench/tree --label "macOS, warm"
-      - run: python bench/conditions.py --threads /Volumes/bench/tree --rounds 5 --label "macOS, disk cache empty" --before "hdiutil detach -quiet /Volumes/bench && sudo purge && hdiutil attach -quiet /tmp/bench.dmg"
+      - run: python bench/conditions.py /Volumes/bench/tree --label "macOS, warm"
+      - run: python bench/conditions.py /Volumes/bench/tree --rounds 5 --label "macOS, disk cache empty" --before "(hdiutil detach -quiet /Volumes/bench || (sleep 2; hdiutil detach -quiet -force /Volumes/bench)) && sudo purge && hdiutil attach -quiet /tmp/bench.dmg"
 
   windows:
     runs-on: windows-latest
@@ -86,10 +86,10 @@ jobs:
           Set-Content attach.txt "select vdisk file=C:\tree.vhdx`nattach vdisk"
           diskpart /s make.txt
           git clone -q --depth 1 -b $env:TAG $env:REPO T:\tree
-      - run: python bench/conditions.py --threads T:\tree --label "Windows, warm"
-      - run: python bench/conditions.py --threads T:\tree --rounds 4 --label "Windows, disk cache empty" --before "diskpart /s detach.txt && diskpart /s attach.txt && ping -n 2 127.0.0.1"
+      - run: python bench/conditions.py T:\tree --label "Windows, warm"
+      - run: python bench/conditions.py T:\tree --rounds 4 --label "Windows, disk cache empty" --before "diskpart /s detach.txt && diskpart /s attach.txt && ping -n 2 127.0.0.1"
       - name: SMB
         run: |
           New-SmbShare -Name tree -Path T:\tree -ReadAccess Everyone | Out-Null
           Set-SmbClientConfiguration -DirectoryCacheLifetime 0 -FileInfoCacheLifetime 0 -FileNotFoundCacheLifetime 0 -Force
-          python bench/conditions.py --threads \\localhost\tree --rounds 5 --label "Windows, SMB drive, no network delay, client cache off"
+          python bench/conditions.py \\localhost\tree --rounds 5 --label "Windows, SMB drive, no network delay, client cache off"
