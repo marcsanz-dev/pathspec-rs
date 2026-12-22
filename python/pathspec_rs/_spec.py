@@ -100,6 +100,21 @@ class _RustMixin:
 		backend = self._backend
 		return backend if isinstance(backend, RustBackend) else None
 
+	def match_file(self, file, separators: Optional[Collection[str]] = None) -> bool:
+		if separators is None and type(self._backend) is RustBackend:
+			# In a single call: here every step in Python counts.
+			result = self._backend._matcher.match_path(file)
+			if result is not None:
+				return result
+		return super().match_file(file, separators)  # type: ignore[misc]
+
+	def check_file(self, file, separators: Optional[Collection[str]] = None) -> CheckResult:
+		if separators is None and type(self._backend) is RustBackend:
+			result = self._backend._matcher.check_path(file, CheckResult)
+			if result is not None:
+				return result
+		return super().check_file(file, separators)  # type: ignore[misc]
+
 	def match_files(
 		self,
 		files: Iterable,

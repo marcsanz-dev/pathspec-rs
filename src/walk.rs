@@ -2,27 +2,25 @@
 //! `match_tree_entries()`.
 //!
 //! Produces exactly the files that `pathspec.util.iter_tree_files()` yields (or the
-//! files and directories of `iter_tree_entries()`), in the same order, but reads several directories ahead in parallel and matches
-//! each file where it is found, so a path that is not going to be returned never
-//! becomes a Python object.
+//! files and directories of `iter_tree_entries()`), in the same order, but reads
+//! several directories ahead in parallel and matches each file where it is found, so
+//! a path that is not going to be returned never becomes a Python object.
 //!
-//! Only plain directories and regular files are handled here. Anything that
-//! needs a decision (symbolic links, junctions, names that are not valid
-//! Unicode, directories that cannot be read...) is handed back to Python as a
-//! [`Special`], in its place in the sequence, and is resolved there by pathspec's
-//! own rules.
+//! Directories, regular files and links to them are handled here. What is really
+//! odd (names that are not valid Unicode, directories that cannot be read, links
+//! that give an error...) is handed back to Python as a [`Special`], in its place
+//! in the sequence, and is resolved there by pathspec's own rules.
 //!
 //! pathspec resolves the real path of every directory to detect link cycles,
 //! which is most of what a walk costs. A plain directory inside a plain
 //! directory cannot form a cycle, so here that check is only made below a
-//! followed link (when `ancestors` is not empty).
+//! followed link (see [`Link`]).
 
 use std::ffi::OsString;
 use std::fs::Metadata;
-use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR, PathBuf};
-
-use std::sync::OnceLock;
+use std::path::{MAIN_SEPARATOR, MAIN_SEPARATOR_STR, Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
 
 use pyo3::intern;
 use pyo3::prelude::*;
@@ -62,9 +60,35 @@ pub fn get_walk_threads() -> usize {
 
 static POOL: SharedPool = SharedPool::new();
 
-/// Windows only opens longer directory paths if the machine is configured for
-/// it, and Python and Rust deal with that differently. Leave those to Python.
+/// Windows only opens longer directory paths if the machine and the program are
+/// configured for it. If they are not, Rust would open them anyway and Python would
+/// give an error, so that is left to Python.
 const WINDOWS_LONG_PATH: usize = 240;
+
+#[cfg(windows)]
+fn long_paths_enabled() -> bool {
+    use std::ffi::{CStr, c_char, c_void};
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetModuleHandleA(name: *const c_char) -> *mut c_void;
+        fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *const c_void;
+    }
+    const DLL: &CStr = c"ntdll.dll";
+    const FUNCTION: &CStr = c"RtlAreLongPathsEnabled";
+    static ENABLED: OnceLock<bool> = OnceLock::new();
+    // SAFETY: ntdll is loaded in every process, and the function, which only exists
+    // since Windows 10 1607, takes nothing and returns a BOOLEAN.
+    *ENABLED.get_or_init(|| unsafe {
+        let function = GetProcAddress(GetModuleHandleA(DLL.as_ptr()), FUNCTION.as_ptr());
+        !function.is_null()
+            && std::mem::transmute::<*const c_void, extern "system" fn() -> u8>(function)() != 0
+    })
+}
+
+#[cfg(not(windows))]
+fn long_paths_enabled() -> bool {
+    true
+}
 
 /// Which files to return.
 #[derive(Clone, Copy, PartialEq)]
@@ -83,21 +107,66 @@ struct Hit {
     index: i64,
     /// Only when walking entries.
     metadata: Option<Box<Metadata>>,
+    /// Only when walking entries, for a link: the metadata of what it points to.
+    target: Option<Box<Metadata>>,
+}
+
+/// Where a chain of plain directories starts: the root, or a followed link.
+struct Link {
+    /// Relative to the root.
+    start: String,
+    /// Real path of `start`.
+    real: String,
+    /// Real path and relative path of every directory above.
+    ancestors: Vec<(String, String)>,
+}
+
+impl Link {
+    /// Real path of `dir`, which is `start` or a plain directory below it.
+    fn real_path(&self, dir: &str) -> Option<String> {
+        let mut real = PathBuf::from(&self.real);
+        let below = dir[self.start.len()..].trim_start_matches('/');
+        if !below.is_empty() {
+            real.push(&*native(below));
+        }
+        real.into_os_string().into_string().ok()
+    }
+
+    /// Real path and relative path of every directory from the root to `dir`,
+    /// included: what pathspec's `memo` contains while it lists it.
+    fn ancestors_of(&self, dir: &str) -> Option<Vec<(String, String)>> {
+        let mut out = self.ancestors.clone();
+        out.push((self.real.clone(), self.start.clone()));
+        let from = self.start.len();
+        let ends = dir[from..].char_indices().filter(|&(i, c)| c == '/' && i + from > 0);
+        for end in ends.map(|(i, _)| i + from).chain([dir.len()]).filter(|&end| end > from) {
+            out.push((self.real_path(&dir[..end])?, dir[..end].to_owned()));
+        }
+        Some(out)
+    }
+}
+
+/// A directory to read.
+struct Dir {
+    /// Relative to the root.
+    path: String,
+    /// The last followed link above it. `None` is the start of the walk.
+    link: Option<Arc<Link>>,
 }
 
 /// Something Python has to resolve.
 enum Special {
-    /// Entry `name` of directory `dir`: a link, a junction, an odd name...
-    Entry { dir: String, name: OsString },
+    /// Entry `name` of directory `dir`: an odd name, a link with an error...
+    Entry { dir: Dir, name: OsString },
     /// A directory that has to be walked entirely by pathspec's own code.
-    Directory { dir: String },
+    Directory { dir: Dir },
     /// The directory is one of its own ancestors: (real path, first, second).
     Cycle { real: String, first: String, dir: String },
 }
 
 enum Node {
     Files(Vec<Hit>),
-    Dir(String),
+    Dir(Dir),
     Special(Special),
 }
 
@@ -108,12 +177,8 @@ pub struct Walker {
     mode: Mode,
     /// Return `TreeEntry` objects, also for directories.
     entries: bool,
-    /// Directory where this walk starts, relative to the root.
-    start: String,
-    /// Real path of `start`.
-    real_start: String,
-    /// Real path and relative path of every directory above a followed link.
-    ancestors: Vec<(String, String)>,
+    follow_links: bool,
+    start: Link,
     /// Pending nodes; the next one is the last.
     stack: Vec<Node>,
     read_ahead: usize,
@@ -145,88 +210,170 @@ fn is_reparse_point(_: &std::fs::DirEntry) -> std::io::Result<bool> {
     Ok(false)
 }
 
+/// Same as `os.path.realpath()` for a path that exists. `None` if in doubt.
+fn real_path(path: &Path) -> Option<String> {
+    let real = std::fs::canonicalize(path).ok()?.into_os_string().into_string().ok()?;
+    if cfg!(not(windows)) {
+        return Some(real);
+    }
+    // Python removes the prefix `\\?\` unless the path needs it.
+    let short = real.strip_prefix(r"\\?\")?;
+    let plain = short.as_bytes().get(1) == Some(&b':')
+        && short.len() < WINDOWS_LONG_PATH
+        && !short.split('\\').any(|name| name.ends_with(['.', ' ']));
+    plain.then(|| short.to_owned())
+}
+
 /// Takes the accumulated files as a node, if there are any.
 fn take(files: &mut Vec<Hit>) -> Option<Node> {
     (!files.is_empty()).then(|| Node::Files(std::mem::take(files)))
 }
 
 impl Walker {
+    fn link<'a>(&'a self, dir: &'a Dir) -> &'a Link {
+        dir.link.as_deref().unwrap_or(&self.start)
+    }
+
     /// If `dir` is really one of the directories above it, returns the cycle.
-    fn cycle(&self, dir: &str) -> Option<Special> {
-        if self.ancestors.is_empty() {
+    fn cycle(&self, dir: &Dir) -> Option<Special> {
+        let link = self.link(dir);
+        if link.ancestors.is_empty() {
             return None;
         }
-        let below = dir[self.start.len()..].trim_start_matches('/');
-        let mut real = PathBuf::from(&self.real_start);
-        if !below.is_empty() {
-            real.push(&*native(below));
+        let real = link.real_path(&dir.path)?;
+        let (_, first) = link.ancestors.iter().find(|(r, _)| *r == real)?;
+        Some(Special::Cycle { real, first: first.clone(), dir: dir.path.clone() })
+    }
+
+    /// The link `path`, in `dir`, points to a directory: the start of a new chain.
+    fn follow(&self, dir: &Dir, path: &str, full: &Path) -> Option<Node> {
+        let link = Link {
+            start: path.to_owned(),
+            real: real_path(full)?,
+            ancestors: self.link(dir).ancestors_of(&dir.path)?,
+        };
+        Some(Node::Dir(Dir { path: path.to_owned(), link: Some(Arc::new(link)) }))
+    }
+
+    /// The result for a file or directory, if it is one of those wanted.
+    fn hit(&self, matcher: &Matcher, path: String) -> Option<Hit> {
+        let (code, index) = matcher.code(Some(&path));
+        let wanted = match self.mode {
+            Mode::Match => code == CODE_INCLUDE,
+            Mode::Negate => code != CODE_INCLUDE,
+            Mode::Check => true,
+        };
+        wanted.then_some(Hit { path, code, index, metadata: None, target: None })
+    }
+
+    /// Resolves an entry of `dir`: the result it gives, if any, and the directory to
+    /// walk after it, if it is one. `Err` means that Python has to do it.
+    #[allow(clippy::type_complexity)]
+    fn entry(
+        &self,
+        matcher: &Matcher,
+        dir: &Dir,
+        entry: &std::fs::DirEntry,
+        name: &str,
+    ) -> Result<(Option<Hit>, Option<Node>), ()> {
+        let kind = entry.file_type().map_err(drop)?;
+        let path = join(&dir.path, name);
+        let reparse_point = is_reparse_point(entry).map_err(drop)?;
+        if !kind.is_symlink() && !reparse_point {
+            // pathspec reads the metadata of everything, and reports the errors.
+            let metadata = self.entries.then(|| entry.metadata()).transpose().map_err(drop)?;
+            let node = kind
+                .is_dir()
+                .then(|| Node::Dir(Dir { path: path.clone(), link: dir.link.clone() }));
+            // Sockets, devices...: pathspec does not return them.
+            let returned = kind.is_file() || (kind.is_dir() && self.entries);
+            let hit = returned.then(|| self.hit(matcher, path)).flatten();
+            return Ok((hit.map(|hit| Hit { metadata: metadata.map(Box::new), ..hit }), node));
         }
-        let real = real.to_str()?;
-        let (_, first) = self.ancestors.iter().find(|(r, _)| r == real)?;
-        Some(Special::Cycle { real: real.to_owned(), first: first.clone(), dir: dir.to_owned() })
+
+        if cfg!(windows) && self.entries {
+            return Err(()); // Their metadata has more fields.
+        }
+        let full = entry.path();
+        let target = if kind.is_symlink() {
+            match std::fs::metadata(&full) {
+                Ok(target) => Some(target),
+                // A broken link. On Windows it can also be a junction.
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound && cfg!(not(windows)) => None,
+                Err(_) => return Err(()),
+            }
+        } else {
+            // Windows: files in the cloud, deduplicated... Python sees them as normal.
+            if kind.is_file() {
+                return Ok((self.hit(matcher, path), None));
+            }
+            Some(entry.metadata().map_err(drop)?)
+        };
+        let is_dir = target.as_ref().is_some_and(|t| t.is_dir());
+        if self.entries {
+            // Without a target there is an error to report.
+            let target = target.ok_or(())?;
+            let metadata = entry.metadata().map_err(drop)?;
+            let node = match is_dir && self.follow_links {
+                true => Some(self.follow(dir, &path, &full).ok_or(())?),
+                false => None,
+            };
+            let hit = self.hit(matcher, path).map(|hit| Hit {
+                metadata: Some(Box::new(metadata)),
+                target: Some(Box::new(target)),
+                ..hit
+            });
+            return Ok((hit, node));
+        }
+        if is_dir && self.follow_links {
+            return Ok((None, Some(self.follow(dir, &path, &full).ok_or(())?)));
+        }
+        if is_dir && cfg!(windows) {
+            return Err(()); // Python walks junctions even if links are not followed.
+        }
+        let returned = !self.follow_links || target.is_some_and(|t| t.is_file());
+        Ok((returned.then(|| self.hit(matcher, path)).flatten(), None))
     }
 
     /// Reads one directory. The order is the one given by the system, which is
     /// also the one of `os.scandir()`.
-    fn scan(&self, matcher: &Matcher, dir: &str) -> Vec<Node> {
-        if let Some(cycle) = self.cycle(dir) {
+    fn scan(&self, matcher: &Matcher, dir: Dir) -> Vec<Node> {
+        if let Some(cycle) = self.cycle(&dir) {
             return vec![Node::Special(cycle)];
         }
-        let by_python = || vec![Node::Special(Special::Directory { dir: dir.to_owned() })];
         let mut full = self.root.clone();
-        full.push(&*native(dir));
-        if cfg!(windows) && full.as_os_str().len() >= WINDOWS_LONG_PATH {
-            return by_python();
-        }
+        full.push(&*native(&dir.path));
+        let too_long = cfg!(windows) && full.as_os_str().len() >= WINDOWS_LONG_PATH;
         // On any error Python repeats the read, so that the exception is its own.
+        let by_python = |dir| vec![Node::Special(Special::Directory { dir })];
+        if too_long && !long_paths_enabled() {
+            return by_python(dir);
+        }
         let Ok(entries) = std::fs::read_dir(&full) else {
-            return by_python();
+            return by_python(dir);
         };
 
         let mut nodes = Vec::new();
         let mut files: Vec<Hit> = Vec::new();
         for entry in entries {
             let Ok(entry) = entry else {
-                return by_python();
+                return by_python(dir);
             };
             let name = entry.file_name();
-            let special = |name| Node::Special(Special::Entry { dir: dir.to_owned(), name });
-            let mut node = None;
-            match (name.to_str(), entry.file_type(), is_reparse_point(&entry)) {
-                (Some(name), Ok(kind), Ok(false)) if !kind.is_symlink() => {
-                    let path = join(dir, name);
-                    // pathspec reads the metadata of everything, and reports the errors.
-                    let metadata = match self.entries.then(|| entry.metadata()).transpose() {
-                        Ok(metadata) => metadata.map(Box::new),
-                        Err(_) => {
-                            nodes.extend(take(&mut files));
-                            nodes.push(special(name.into()));
-                            continue;
-                        }
-                    };
-                    if kind.is_dir() && !self.entries {
-                        nodes.extend(take(&mut files));
-                        nodes.push(Node::Dir(path));
-                        continue;
-                    }
-                    if kind.is_dir() {
-                        node = Some(Node::Dir(path.clone()));
-                    }
-                    // Sockets, devices...: pathspec does not return them.
-                    if kind.is_file() || kind.is_dir() {
-                        let (code, index) = matcher.code(Some(&path));
-                        let wanted = match self.mode {
-                            Mode::Match => code == CODE_INCLUDE,
-                            Mode::Negate => code != CODE_INCLUDE,
-                            Mode::Check => true,
-                        };
-                        if wanted {
-                            files.push(Hit { path, code, index, metadata });
-                        }
-                    }
+            let result = match name.to_str() {
+                Some(name) => self.entry(matcher, &dir, &entry, name),
+                None => Err(()),
+            };
+            let node = match result {
+                Ok((hit, node)) => {
+                    files.extend(hit);
+                    node
                 }
-                _ => node = Some(special(name)),
-            }
+                Err(()) => {
+                    let dir = Dir { path: dir.path.clone(), link: dir.link.clone() };
+                    Some(Node::Special(Special::Entry { dir, name }))
+                }
+            };
             if let Some(node) = node {
                 nodes.extend(take(&mut files));
                 nodes.push(node);
@@ -234,6 +381,13 @@ impl Walker {
         }
         nodes.extend(take(&mut files));
         nodes
+    }
+
+    /// The directories above `dir`, and itself, for Python.
+    fn ancestors_for_python(&self, dir: &Dir) -> Vec<(String, String)> {
+        // It can only fail for paths that are not Unicode, and those never get here.
+        let ancestors = self.link(dir).ancestors_of(&dir.path).unwrap_or_default();
+        ancestors.into_iter().map(|(real, path)| (real, native(&path).into_owned())).collect()
     }
 
     /// Reads the next directories in order and puts their contents in place.
@@ -256,7 +410,7 @@ impl Walker {
         let matcher = self.matcher.get();
         let this = &*self;
         let read = |node| match node {
-            Node::Dir(dir) => this.scan(matcher, &dir),
+            Node::Dir(dir) => this.scan(matcher, dir),
             other => vec![other],
         };
         let lists: Vec<Vec<Node>> = match &pool {
@@ -279,6 +433,7 @@ impl Walker {
         matcher: Py<Matcher>,
         root: PathBuf,
         mode: u8,
+        follow_links: bool,
         start: &str,
         real_start: String,
         ancestors: Vec<(String, String)>,
@@ -293,20 +448,21 @@ impl Walker {
                 _ => Mode::Check,
             },
             entries: mode >= 3,
-            stack: vec![Node::Dir(start.clone())],
-            start,
-            real_start,
-            ancestors,
+            follow_links,
+            stack: vec![Node::Dir(Dir { path: start.clone(), link: None })],
+            start: Link { start, real: real_start, ancestors },
             read_ahead: 1,
         }
     }
 
     /// Returns `(files, special)` or `None` at the end of the walk.
     ///
-    /// `files` are the next results: paths, or instances of `result_type`, which must
-    /// be `CheckResult` when checking and `TreeEntry` when walking entries. `special` is what comes right after them, if Python has to
-    /// resolve it: `("entry", dir, name)`, `("directory", dir)` or
-    /// `("cycle", real, first, second)`.
+    /// `files` are the next results: paths, or instances of `result_type`, which
+    /// must be `CheckResult` when checking and `TreeEntry` when walking entries. `special`
+    /// is what comes right after them, if Python has to resolve it:
+    /// `("entry", dir, ancestors, name)`, `("directory", dir, ancestors)` or
+    /// `("cycle", real, first, second)`. `ancestors` are the pairs (real path, path)
+    /// of the directories from the root to `dir`.
     #[allow(clippy::type_complexity)]
     fn next_batch<'py>(
         &mut self,
@@ -349,9 +505,13 @@ impl Walker {
             for hit in &hits {
                 let name = hit.path.rsplit('/').next().unwrap_or(&hit.path);
                 let metadata = hit.metadata.as_deref().expect("read for every entry");
-                let stat = stat_result(py, metadata)?;
+                let lstat = stat_result(py, metadata)?;
+                let stat = match hit.target.as_deref() {
+                    Some(target) => stat_result(py, target)?,
+                    None => lstat.clone(),
+                };
                 let (name, path) = (PyString::new(py, name), PyString::new(py, &native(&hit.path)));
-                out.push(new_object(result_type, &names, [&name, &path, &stat, &stat])?);
+                out.push(new_object(result_type, &names, [&name, &path, &lstat, &stat])?);
             }
         } else if self.mode == Mode::Check {
             let factory = ResultFactory::new(py, result_type, self.matcher.get());
@@ -366,10 +526,12 @@ impl Walker {
         let special = match special {
             None => None,
             Some(Special::Entry { dir, name }) => {
-                Some(("entry", native(&dir), name).into_pyobject(py)?.into_any())
+                let ancestors = self.ancestors_for_python(&dir);
+                Some(("entry", native(&dir.path), ancestors, name).into_pyobject(py)?.into_any())
             }
             Some(Special::Directory { dir }) => {
-                Some(("directory", native(&dir)).into_pyobject(py)?.into_any())
+                let ancestors = self.ancestors_for_python(&dir);
+                Some(("directory", native(&dir.path), ancestors).into_pyobject(py)?.into_any())
             }
             Some(Special::Cycle { real, first, dir }) => {
                 Some(("cycle", real, native(&first), native(&dir)).into_pyobject(py)?.into_any())

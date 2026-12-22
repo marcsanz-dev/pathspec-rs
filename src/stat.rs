@@ -119,7 +119,8 @@ fn layout(py: Python<'_>) -> PyResult<&'static Layout> {
     })
 }
 
-/// The `os.stat_result` for the metadata of an entry (without following links).
+/// The `os.stat_result` for the metadata of an entry. On Windows, only as it comes in
+/// a directory listing.
 pub fn stat_result<'py>(py: Python<'py>, metadata: &Metadata) -> PyResult<Bound<'py, PyAny>> {
     let layout = layout(py)?;
     let (visible, hidden) = fields(metadata);

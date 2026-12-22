@@ -75,13 +75,8 @@ class RustBackend(_Backend):
 		return self._simple
 
 	def match_file(self, file: str) -> tuple[Optional[bool], Optional[int]]:
-		if type(file) is not str:
-			return self.simple().match_file(file)
-		try:
-			return self._matcher.match_file(file)
-		except UnicodeEncodeError:
-			# str with surrogates (e.g. file names that are not UTF-8 on Linux).
-			return self.simple().match_file(file)
+		result = self._matcher.match_file(file) if type(file) is str else None
+		return self.simple().match_file(file) if result is None else result
 
 	def check_batch(self, files: list, seps: list[str]):
 		return self._matcher.check_batch(files, seps, CheckResult)

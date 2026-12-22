@@ -248,6 +248,80 @@ def test_link_cycles_raise_the_same(tmp_path):
 	compare(root)
 
 
+@pytest.fixture
+def no_help(monkeypatch):
+	"""Makes it an error to ask Python (that is, pathspec) to resolve anything."""
+	def fail(*args):
+		raise AssertionError(f"left to Python: {args}")
+	monkeypatch.setattr(_walk.TreeWalk, "_entry", fail)
+	monkeypatch.setattr(_walk.TreeWalk, "_by_pathspec", fail)
+
+
+def like_pnpm(root: Path, link) -> None:
+	"""The shape of a `node_modules` made by pnpm: packages that link to each other."""
+	store = root / "node_modules" / ".pnpm"
+	for i in range(12):
+		write(store, f"p{i}/node_modules/p{i}/index.js", f"p{i}/node_modules/p{i}/lib/a.log")
+	for i in range(12):
+		for j in (2 * i + 1, 2 * i + 2):
+			if j < 12:
+				link(store / f"p{j}" / "node_modules" / f"p{j}", store / f"p{i}" / "node_modules" / f"p{j}")
+		link(store / f"p{i}" / "node_modules" / f"p{i}", root / "node_modules" / f"p{i}")
+
+
+def test_links_do_not_need_pathspec(tmp_path, no_help):
+	if not can_symlink(tmp_path):
+		pytest.skip("cannot create symbolic links here")
+	root = tmp_path / "root"
+	like_pnpm(root, lambda target, link: os.symlink(target, link, target_is_directory=True))
+	write(root, "a.log", "d/b.txt")
+	os.symlink(root / "a.log", root / "d" / "file.log")
+	if not WINDOWS:
+		os.symlink("missing", root / "d" / "broken.log")
+	spec = pathspec_rs.GitIgnoreSpec.from_lines(LINES)
+	theirs = pathspec.GitIgnoreSpec.from_lines(LINES, backend="simple")
+	assert len(list(spec.match_tree_files(root))) > 24
+	for negate in (False, True):
+		assert list(spec.match_tree_files(root, negate=negate)) == list(theirs.match_tree_files(root, negate=negate))
+	assert list(spec.check_tree_files(root)) == list(theirs.check_tree_files(root))
+
+
+@pytest.mark.skipif(not WINDOWS, reason="junctions only exist on Windows")
+def test_junctions_do_not_need_pathspec(tmp_path, no_help):
+	root = tmp_path / "root"
+	like_pnpm(root, junction)
+	theirs = pathspec.GitIgnoreSpec.from_lines(LINES, backend="simple")
+	ours = list(pathspec_rs.GitIgnoreSpec.from_lines(LINES).match_tree_files(root))
+	assert len(ours) > 24
+	assert ours == list(theirs.match_tree_files(root))
+
+
+@pytest.mark.skipif(not WINDOWS, reason="only exist on Windows")
+def test_other_reparse_points(no_help):
+	"""The aliases of the applications of the Store: neither links nor normal files."""
+	folder = Path(os.environ.get("LOCALAPPDATA", "missing")) / "Microsoft" / "WindowsApps"
+	if not folder.is_dir() or not any(e.stat(follow_symlinks=False).st_reparse_tag for e in os.scandir(folder)):
+		pytest.skip("there are none here")
+	theirs = pathspec.GitIgnoreSpec.from_lines(["*.exe"], backend="simple")
+	ours = pathspec_rs.GitIgnoreSpec.from_lines(["*.exe"])
+	assert list(ours.check_tree_files(folder)) == list(theirs.check_tree_files(folder))
+
+
+def test_links_inside_links(tmp_path):
+	"""A cycle that only closes after several links, with the paths of the error."""
+	if not can_symlink(tmp_path):
+		pytest.skip("cannot create symbolic links here")
+	root = tmp_path / "root"
+	write(root, "one/x/a.log")
+	write(tmp_path, "two/y/b.log", "three/z/c.log")
+	os.symlink(tmp_path / "two", root / "one" / "x" / "to_two", target_is_directory=True)
+	os.symlink(tmp_path / "three", tmp_path / "two" / "y" / "to_three", target_is_directory=True)
+	compare(root)
+	os.symlink(root / "one", tmp_path / "three" / "z" / "to_one", target_is_directory=True)
+	name, text = compare(root, follow=(True,))[-1]
+	assert name == "RecursionError" and "to_one" in text
+
+
 def test_unreadable_directory(tmp_path):
 	if WINDOWS or os.geteuid() == 0:
 		pytest.skip("permissions do not apply here")
@@ -299,6 +373,17 @@ def test_long_paths(tmp_path):
 		made += 1
 	assert made > 1
 	compare(tmp_path)
+
+
+def test_long_paths_do_not_need_pathspec(tmp_path, no_help):
+	"""On Windows, only where they are enabled (they are on GitHub)."""
+	folder = os.path.join(tmp_path, *("d" * 50 for _ in range(6)))
+	try:
+		os.makedirs(folder)
+	except OSError:
+		pytest.skip("long paths are not enabled")
+	Path(folder, "x.log").write_bytes(b"")
+	assert len(list(pathspec_rs.GitIgnoreSpec.from_lines(LINES).match_tree_files(tmp_path))) == 1
 
 
 def test_first_results_do_not_need_the_whole_tree(tmp_path):

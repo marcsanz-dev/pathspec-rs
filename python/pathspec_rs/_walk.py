@@ -1,7 +1,7 @@
 """
 The Python side of the directory walk (see `src/walk.rs`).
 
-Rust walks plain directories and files on its own. When it finds anything else it
+Rust walks directories, files and links on its own. When it finds something odd it
 stops there and says so, and this module resolves that entry the way
 `pathspec.util.iter_tree_files()` or `iter_tree_entries()` do, using a real `os.DirEntry`.
 """
@@ -87,7 +87,8 @@ class TreeWalk:
 		if not (is_utf8(real) and is_utf8(start)):
 			yield from self._by_pathspec(start, memo)
 			return
-		walker = Walker(self.matcher, self.root, self.mode, start, real, list(memo.items()))
+		walker = Walker(
+			self.matcher, self.root, self.mode, bool(self.follow_links), start, real, list(memo.items()))
 		listed, listing = None, {}
 		while (batch := walker.next_batch(self.result_type)) is not None:
 			files, special = batch
@@ -97,18 +98,17 @@ class TreeWalk:
 			kind, *args = special
 			if kind == "cycle":
 				raise util.RecursionError(*args)
-			directory = args[0]
-			above = self._ancestors(directory, start, real, memo)
+			directory, above = args[0], dict(args[1])
 			if kind == "directory":
 				above.popitem()  # pathspec adds the directory itself
 				yield from self._by_pathspec(directory, above)
 				continue
 			if directory != listed:
-				# Links tend to come together (node_modules/.bin): list only once.
+				# They tend to come together: list only once.
 				with os.scandir(os.path.join(self.root, directory)) as entries:
 					listing = {entry.name: entry for entry in entries}
 				listed = directory
-			entry = listing.get(args[1])
+			entry = listing.get(args[2])
 			if entry is not None:  # it may have been deleted in the meantime
 				yield from self._entry(entry, os.path.join(directory, entry.name), above)
 
@@ -140,19 +140,3 @@ class TreeWalk:
 		walk = util._iter_tree_entries_next if self.entries else util._iter_tree_files_next
 		return self.filter_files(walk(
 			self.root, directory, memo, self.on_error, self.follow_links))
-
-	@staticmethod
-	def _ancestors(
-		directory: str, start: str, real_start: str, memo: dict[str, str],
-	) -> dict[str, str]:
-		"""
-		What pathspec's *memo* contains while it lists *directory*: every directory
-		above it and, in last place, itself.
-		"""
-		out = {**memo, real_start: start}
-		path, real = start, real_start
-		below = directory[len(start):].strip(os.sep)
-		for name in below.split(os.sep) if below else ():
-			path, real = os.path.join(path, name), os.path.join(real, name)
-			out[real] = path
-		return out

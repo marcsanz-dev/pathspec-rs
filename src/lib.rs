@@ -21,7 +21,7 @@ use std::borrow::Cow;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use pyo3::exceptions::PyValueError;
+use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::ffi;
 use pyo3::intern;
 use pyo3::prelude::*;
@@ -49,7 +49,7 @@ static POOL: SharedPool = SharedPool::new();
 const CODE_NONE: u8 = 0; // no pattern matches: include = None
 const CODE_INCLUDE: u8 = 1; // include = True
 const CODE_EXCLUDE: u8 = 2; // include = False
-const CODE_FALLBACK: u8 = 3; // not a plain str, or not valid UTF-8: left to Python
+const CODE_FALLBACK: u8 = 3; // not a path, or a very odd one: left to Python
 
 #[pyclass(frozen, module = "pathspec_rs._pathspec_rs")]
 struct Matcher {
@@ -62,7 +62,16 @@ struct Matcher {
     indices: Vec<usize>,
     includes: Vec<bool>,
     gitignore: bool,
+    /// Can [`STAND_IN`] take the place of a surrogate? Not if a pattern mentions it.
+    stand_in: bool,
 }
+
+/// Python writes the bytes of a file name that are not UTF-8 as surrogates, which
+/// Rust cannot represent. A pattern cannot tell them from this character unless it
+/// mentions one or the other: both are matched by the same wildcards, negated
+/// classes and ranges, and neither is a letter, a digit or a space. (A pattern that
+/// contains a surrogate never gets here.)
+const STAND_IN: char = '\u{E000}';
 
 fn build_single(src: &str) -> Result<Regex, regex::Error> {
     RegexBuilder::new(src).size_limit(SIZE_LIMIT).dfa_size_limit(DFA_SIZE_LIMIT).build()
@@ -122,15 +131,57 @@ impl Matcher {
         }
     }
 
+    /// Calls `f` with the text of a path (a `str` or an `os.PathLike`), or with `None`
+    /// if Python has to deal with it.
+    fn with_text<T>(
+        &self,
+        item: &Bound<'_, PyAny>,
+        f: impl FnOnce(Option<&str>) -> T,
+    ) -> PyResult<T> {
+        let converted;
+        let text = match item.cast_exact::<PyString>() {
+            Ok(text) => text,
+            Err(_) => {
+                // SAFETY: the GIL is held. Returns a new reference, or NULL with an
+                // exception set.
+                let path = unsafe {
+                    Bound::from_owned_ptr_or_err(item.py(), ffi::PyOS_FSPath(item.as_ptr()))
+                };
+                converted = match path {
+                    Ok(path) => path,
+                    // Python will raise it again when the turn of this path comes.
+                    Err(e) if e.is_instance_of::<PyException>(item.py()) => return Ok(f(None)),
+                    Err(e) => return Err(e),
+                };
+                match converted.cast_exact::<PyString>() {
+                    Ok(text) => text,
+                    Err(_) => return Ok(f(None)),
+                }
+            }
+        };
+        match text.to_str() {
+            Ok(text) => Ok(f(Some(text))),
+            Err(_) if self.stand_in => {
+                let bytes = text.call_method1("encode", ("utf-8", "surrogatepass"))?;
+                Ok(f(replace_surrogates(bytes.cast::<PyBytes>()?.as_bytes()).as_deref()))
+            }
+            Err(_) => Ok(f(None)),
+        }
+    }
+
     /// Normalizes and checks every path: `(code, index)` for each one.
-    fn batch(&self, py: Python<'_>, paths: &Bound<'_, PyList>, seps: &[String]) -> Vec<(u8, i64)> {
+    fn batch(
+        &self,
+        py: Python<'_>,
+        paths: &Bound<'_, PyList>,
+        seps: &[String],
+    ) -> PyResult<Vec<(u8, i64)>> {
         if paths.len() < PARALLEL_MIN.load(Ordering::Relaxed) {
             // Short list: no copies, no threads.
             return paths
                 .iter()
-                .map(|item| match exact_str(&item) {
-                    Some(s) => self.code(Some(&normalize(s, seps))),
-                    None => self.code(None),
+                .map(|item| {
+                    self.with_text(&item, |s| self.code(s.map(|s| normalize(s, seps)).as_deref()))
                 })
                 .collect();
         }
@@ -138,13 +189,13 @@ impl Matcher {
         // and the work shared among threads.
         let owned: Vec<Option<String>> = paths
             .iter()
-            .map(|item| exact_str(&item).map(|s| normalize(s, seps).into_owned()))
-            .collect();
+            .map(|item| self.with_text(&item, |s| s.map(|s| normalize(s, seps).into_owned())))
+            .collect::<PyResult<_>>()?;
         let check = |p: &Option<String>| self.code(p.as_deref());
-        py.detach(|| match POOL.get(0) {
+        Ok(py.detach(|| match POOL.get(0) {
             Some(pool) => pool.install(|| owned.par_iter().map(check).collect()),
             None => owned.iter().map(check).collect(),
-        })
+        }))
     }
 }
 
@@ -173,10 +224,27 @@ fn normalize<'a>(path: &'a str, seps: &[String]) -> Cow<'a, str> {
     }
 }
 
-/// The text of an exact `str` (not a subclass), or `None`.
-fn exact_str<'a>(item: &'a Bound<'_, PyAny>) -> Option<&'a str> {
-    let s = item.cast_exact::<PyString>().ok()?;
-    s.to_str().ok()
+/// Decodes UTF-8 that may contain surrogates, which become [`STAND_IN`]. Both take
+/// three bytes: ED A0..BF xx and EE 80 80.
+fn replace_surrogates(bytes: &[u8]) -> Option<String> {
+    let mut bytes = bytes.to_vec();
+    let mut i = 0;
+    while i + 2 < bytes.len() {
+        if bytes[i] == 0xED && bytes[i + 1] >= 0xA0 {
+            STAND_IN.encode_utf8(&mut bytes[i..i + 3]);
+            i += 3;
+        } else {
+            i += 1;
+        }
+    }
+    String::from_utf8(bytes).ok()
+}
+
+/// The path separators of the platform that are not '/', as in
+/// `pathspec.util.NORMALIZE_PATH_SEPS`.
+fn platform_separators() -> &'static [String] {
+    static SEPARATORS: OnceLock<Vec<String>> = OnceLock::new();
+    SEPARATORS.get_or_init(|| if cfg!(windows) { vec!["\\".to_owned()] } else { vec![] })
 }
 
 /// Creates an object of a Python class with these attributes, without calling its
@@ -222,16 +290,16 @@ impl<'py> ResultFactory<'py> {
         let max = matcher.indices.iter().max().map_or(0, |m| m + 1);
         ResultFactory {
             cls: cls.clone(),
-            names: [
-                intern!(py, "file").clone(),
-                intern!(py, "include").clone(),
-                intern!(py, "index").clone(),
-            ],
+            names: Self::names(py),
             none: py.None().into_bound(py),
             include: PyBool::new(py, true).to_owned().into_any(),
             exclude: PyBool::new(py, false).to_owned().into_any(),
             ints: (0..max).map(|i| PyInt::new(py, i)).collect(),
         }
+    }
+
+    fn names(py: Python<'py>) -> [Bound<'py, PyString>; 3] {
+        [intern!(py, "file").clone(), intern!(py, "include").clone(), intern!(py, "index").clone()]
     }
 
     /// `code` must not be `CODE_FALLBACK`.
@@ -274,12 +342,56 @@ impl Matcher {
         // all of them here took about 50 ms. They cannot fail later, because the
         // set that contains them compiled with these same limits.
         let singles = (0..regexes.len()).map(|_| OnceLock::new()).collect();
-        Ok(Matcher { set, sources: regexes, singles, has_dir_group, indices, includes, gitignore })
+        let stand_in = !regexes
+            .iter()
+            .any(|r| r.contains(STAND_IN) || r.to_ascii_uppercase().contains("E000"));
+        Ok(Matcher {
+            set,
+            sources: regexes,
+            singles,
+            has_dir_group,
+            indices,
+            includes,
+            gitignore,
+            stand_in,
+        })
     }
 
-    /// Same as `_Backend.match_file()`: returns `(include, index)`.
-    fn match_file(&self, path: &str) -> (Option<bool>, Option<usize>) {
-        self.check(path)
+    /// Same as `_Backend.match_file()`: returns `(include, index)`, or `None` if
+    /// Python has to do it.
+    #[allow(clippy::type_complexity)]
+    fn match_file(
+        &self,
+        path: &Bound<'_, PyAny>,
+    ) -> PyResult<Option<(Option<bool>, Option<usize>)>> {
+        self.with_text(path, |path| path.map(|path| self.check(path)))
+    }
+
+    /// Same as `PathSpec.match_file()` with the default separators, or `None` if
+    /// Python has to do it.
+    fn match_path(&self, path: &Bound<'_, PyAny>) -> PyResult<Option<bool>> {
+        self.with_text(path, |path| {
+            path.map(|path| self.check(&normalize(path, platform_separators())).0 == Some(true))
+        })
+    }
+
+    /// Same as `PathSpec.check_file()` with the default separators, or `None` if
+    /// Python has to do it. `cls` is `CheckResult`.
+    fn check_path<'py>(
+        &self,
+        path: &Bound<'py, PyAny>,
+        cls: &Bound<'py, PyType>,
+    ) -> PyResult<Option<Bound<'py, PyAny>>> {
+        let result = self.with_text(path, |path| {
+            path.map(|path| self.check(&normalize(path, platform_separators())))
+        })?;
+        let Some((include, index)) = result else {
+            return Ok(None);
+        };
+        let py = path.py();
+        let names = ResultFactory::names(py);
+        let (include, index) = (include.into_pyobject(py)?, index.into_pyobject(py)?);
+        new_object(cls, &names, [path, &include, &index]).map(Some)
     }
 
     /// Normalizes and checks a whole list of paths.
@@ -294,11 +406,11 @@ impl Matcher {
         paths: &Bound<'py, PyList>,
         seps: Vec<String>,
         want_index: bool,
-    ) -> (Bound<'py, PyBytes>, Option<Vec<i64>>) {
-        let results = self.batch(py, paths, &seps);
+    ) -> PyResult<(Bound<'py, PyBytes>, Option<Vec<i64>>)> {
+        let results = self.batch(py, paths, &seps)?;
         let codes: Vec<u8> = results.iter().map(|r| r.0).collect();
         let idx = want_index.then(|| results.iter().map(|r| r.1).collect());
-        (PyBytes::new(py, &codes), idx)
+        Ok((PyBytes::new(py, &codes), idx))
     }
 
     /// Like `match_batch`, but returns the list of `CheckResult` directly.
@@ -312,7 +424,7 @@ impl Matcher {
         seps: Vec<String>,
         cls: &Bound<'py, PyType>,
     ) -> PyResult<(Bound<'py, PyList>, Vec<usize>)> {
-        let results = self.batch(py, paths, &seps);
+        let results = self.batch(py, paths, &seps)?;
         let factory = ResultFactory::new(py, cls, self);
         let mut pending = Vec::new();
         let mut out: Vec<Bound<'py, PyAny>> = Vec::with_capacity(results.len());
