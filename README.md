@@ -46,7 +46,7 @@ Real repositories with their own root `.gitignore`. Milliseconds, lower is bette
 That is 15 to 82 times faster than the default backend, and 4 to 15 times faster than
 the best optional one (3 to 4 times with a single thread).
 
-These were measured with 8 threads. The default is now 16, which is as fast or faster.
+These were measured with 8 threads. The default is now 16, which is as fast or faster in trees of this size.
 
 ### On other machines, with a cold disk and on network drives
 
@@ -79,7 +79,7 @@ returned by both:
 
 | | kubernetes | pytorch | next.js | netbox + venv |
 |---|---:|---:|---:|---:|
-| rignore 0.7 (`walk`, 1 thread) | 489 | 169 | 1213 | **43** |
+| rignore 0.8.1 (`walk`) | 489 | 169 | 1213 | **43** |
 | **pathspec-rs** | **75** | **47** | **188** | 86 |
 
 If you are starting from scratch and most of your tree is ignored, rignore may suit you
