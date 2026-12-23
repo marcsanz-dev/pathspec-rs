@@ -9,17 +9,24 @@ description = "Rust-accelerated drop-in backend for pathspec (gitignore-style ma
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MPL-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD-PARTY-LICENSES.txt"]
+authors = [{ name = "Marc Sanz" }]
 keywords = ["gitignore", "pathspec", "glob", "rust"]
 dependencies = ["pathspec>=1.1,<1.2"]
 classifiers = [
 	"Development Status :: 3 - Alpha",
 	"Programming Language :: Rust",
+	"Intended Audience :: Developers",
+	"Operating System :: MacOS",
+	"Operating System :: Microsoft :: Windows",
+	"Operating System :: POSIX :: Linux",
+	"Programming Language :: Python :: 3",
 	"Programming Language :: Python :: Implementation :: CPython",
 ]
 
 [project.urls]
 Repository = "https://github.com/marcsanz-dev/pathspec-rs"
+Issues = "https://github.com/marcsanz-dev/pathspec-rs/issues"
 
 [tool.maturin]
 python-source = "python"

@@ -4,8 +4,12 @@
 matching for Python) with its matching engine and its directory walk written in
 Rust. Same API, same results, faster.
 
-> **Status: alpha.** Not on PyPI yet. This is an independent project, not
-> affiliated with or endorsed by the pathspec maintainers.
+> **Status: alpha.** This is an independent project, not affiliated with or endorsed
+> by the pathspec maintainers.
+
+```console
+pip install pathspec-rs
+```
 
 ```python
 from pathspec_rs import GitIgnoreSpec  # instead of: from pathspec import GitIgnoreSpec
@@ -68,7 +72,7 @@ runs, each one in a new process:
 **With a cold disk the gain is much smaller**, because most of the time goes on waiting
 for it. The network drives are real NFS and SMB, but served by the same machine; on Linux
 the latency is added with `tc netem`. All of it can be repeated with the
-[`Bench`](.github/workflows/bench.yml) workflow.
+[`Bench`](https://github.com/marcsanz-dev/pathspec-rs/blob/main/.github/workflows/bench.yml) workflow.
 
 ### Compared with rignore
 
@@ -228,4 +232,5 @@ scripts/test-linux.sh          # Docker: glibc and musl, Python 3.10 to 3.15
 
 ## License
 
-[MPL-2.0](LICENSE), the same as pathspec 1.x.
+[MPL-2.0](https://github.com/marcsanz-dev/pathspec-rs/blob/main/LICENSE), the same as pathspec 1.x. The wheels also include the Rust crates listed in
+[THIRD-PARTY-LICENSES.txt](https://github.com/marcsanz-dev/pathspec-rs/blob/main/THIRD-PARTY-LICENSES.txt), under the MIT license.

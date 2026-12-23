@@ -1,4 +1,4 @@
-# Builds wheels for every platform. Publishing to PyPI only happens for tags
+# Builds and tests wheels for every platform. Publishing to PyPI only happens for tags
 # (v*) and needs a "trusted publisher" configured on PyPI for this repository
 # with the environment name "pypi". No tokens are stored here.
 name: Release
@@ -24,7 +24,7 @@ jobs:
           - { name: musl-x86_64, os: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2 }
           - { name: windows-x64, os: windows-latest, target: x64, manylinux: auto }
           - { name: macos-arm64, os: macos-latest, target: aarch64, manylinux: auto }
-          - { name: macos-x86_64, os: macos-latest, target: x86_64, manylinux: auto }
+          - { name: macos-x86_64, os: macos-15-intel, target: x86_64, manylinux: auto }
     steps:
       - uses: actions/checkout@v7
       - uses: PyO3/maturin-action@v1
@@ -32,6 +32,25 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
           args: --release --out dist
+      # The wheel itself is tested, not the source code.
+      - uses: actions/setup-python@v7
+        if: matrix.name != 'musl-x86_64'
+        with:
+          python-version: "3.13"
+      - name: Test the wheel
+        if: matrix.name != 'musl-x86_64'
+        shell: bash
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          python -m pip install -q pytest dist/*.whl
+          python -m pytest tests -q
+      - name: Test the wheel on Alpine
+        if: matrix.name == 'musl-x86_64'
+        run: |
+          docker run --rm -v "$PWD:/src:ro" python:3.13-alpine sh -c '
+            pip install -q --root-user-action=ignore pytest /src/dist/*.whl &&
+            cp -r /src/tests /tmp/tests && cd /tmp && python -m pytest tests -q -p no:cacheprovider'
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.name }}
@@ -45,14 +64,35 @@ jobs:
         with:
           command: sdist
           args: --out dist
+      - uses: dtolnay/rust-toolchain@stable
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q dist/*.tar.gz pytest && /tmp/venv/bin/python -m pytest tests -q
       - uses: actions/upload-artifact@v7
         with:
           name: sdist
           path: dist
 
+  check:
+    needs: [wheels, sdist]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          ls -l dist
+          test "$(ls dist | wc -l)" = 7
+          pipx run twine check --strict dist/*
+      - name: The tag is the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          for file in dist/*; do
+            case "$file" in dist/pathspec_rs-"${GITHUB_REF_NAME#v}"[-.]*) ;; *) exit 1 ;; esac
+          done
+
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [wheels, sdist]
+    needs: check
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
