@@ -220,6 +220,10 @@ python tests/fuzz.py --specs 3000
 scripts/test-linux.sh          # Docker: glibc and musl, Python 3.10 to 3.15
 ```
 
+## How it was built
+
+I set the goals, the requirements and the checks; the code was written with AI (Claude Code). That is why the results are compared automatically with the original tool.
+
 ## Limitations
 
 - It matches **pathspec's** behaviour, including the cases where pathspec differs
